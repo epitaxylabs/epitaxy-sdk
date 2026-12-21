@@ -2,7 +2,7 @@
 
     pip install "git+https://github.com/epitaxylabs/epitaxy-sdk#subdirectory=python"
     export EPITAXY_API_KEY=fpu_...
-    python run_plan.py ../plans/blinky.json build/app.elf          # the plan's image file -> your local build
+    python run_plan.py ../plans/blinky.json build/merged.bin       # the plan's image file -> your local build
     python run_plan.py ../try-it/plan.json ../try-it/sim_fw/demo.json   # try it now on the simulated station
 """
 import json

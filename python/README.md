@@ -5,7 +5,7 @@ Client for [epitaxy.dev](https://epitaxy.dev): run firmware tests on real MCU de
 ```python
 from epitaxy import Epitaxy
 ep = Epitaxy()        # EPITAXY_API_KEY from the environment
-job = ep.submit("plan.json", files={"build/app.elf": "build/app.elf"}, wait_s=120)
+job = ep.submit("plan.json", files={"build/merged.bin": "build/merged.bin"}, wait_s=120)
 print(job.verdict, job.summary)
 ```
 

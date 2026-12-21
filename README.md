@@ -18,8 +18,9 @@ Sign up at **[epitaxy.dev](https://epitaxy.dev)**, open **Account → API keys �
 export EPITAXY_API_KEY=fpu_...
 ```
 
-New accounts get 30 free test-minutes. A test-minute is one minute of a board and its instruments running your
-plan, billed per second.
+New accounts start on the free plan: 30 test runs a month. A run is one job that ends in a pass or fail verdict,
+and includes its first minute of board time; time beyond that is billed per second ($0.15 a minute). Runs that end
+in an error, or are lost to a station fault, are free.
 
 ## 2. Use it from a coding agent (MCP)
 
@@ -42,7 +43,8 @@ Any MCP client that speaks streamable HTTP works the same way: URL `https://epit
 | `create_upload_url` | Presigned upload for firmware over ~3 MB |
 | `list_jobs` / `cancel_job` | Your recent jobs; cancel a queued one |
 
-Then ask: *"Build the blinky for the NUCLEO-F411RE and verify on real hardware that LED blinks at 10 Hz, 50% duty."*
+Then ask: *"Write firmware for the ESP32-S3-DevKitC-1 that blinks GPIO4 at 10 Hz, 50% duty, and verify it on real
+hardware."* `list_boards` shows which boards are online, their wired pins, and radio settings.
 
 ## 3. Use it from code
 
@@ -56,7 +58,7 @@ pip install "git+https://github.com/epitaxylabs/epitaxy-sdk#subdirectory=python"
 from epitaxy import Epitaxy
 
 ep = Epitaxy()                                    # EPITAXY_API_KEY from the environment
-job = ep.submit("plan.json", files={"build/app.elf": "build/app.elf"}, wait_s=120)
+job = ep.submit("plan.json", files={"build/merged.bin": "build/merged.bin"}, wait_s=120)
 print(job.verdict)                                # "pass" | "fail" | "error"
 print(job.summary)
 print(job.text("console_1.txt"))                  # text artifacts
@@ -74,7 +76,7 @@ import { readFile } from "node:fs/promises";
 
 const ep = new Epitaxy();                          // EPITAXY_API_KEY from the environment
 const plan = JSON.parse(await readFile("plan.json", "utf8"));
-const job = await ep.submit(plan, { files: { "build/app.elf": await readFile("build/app.elf") }, waitS: 120 });
+const job = await ep.submit(plan, { files: { "build/merged.bin": await readFile("build/merged.bin") }, waitS: 120 });
 console.log(job.verdict, job.summary);
 ```
 
@@ -98,12 +100,12 @@ A plan says which board, which firmware, which pins matter, and what to do and c
 {
   "schema": "fp-testplan/0.1",
   "name": "blinky acceptance",
-  "target": { "board": "NUCLEO-F411RE" },
-  "images": { "app": { "file": "build/app.elf" } },
-  "signals": { "LED": "PA5" },
+  "target": { "board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3" },
+  "images": { "app": { "file": "build/merged.bin", "format": "bin", "load_address": 0 } },
+  "signals": { "LED": "GPIO4" },
   "steps": [
     { "type": "flash" },
-    { "type": "console", "pattern": "app ready", "within_ms": 1000 },
+    { "type": "console", "pattern": "app ready", "within_ms": 3000 },
     { "type": "capture", "signals": ["LED"], "duration_ms": 500,
       "checks": [
         { "kind": "frequency", "signal": "LED", "expect": { "value": 10, "tol_pct": 2 } },
@@ -112,7 +114,8 @@ A plan says which board, which firmware, which pins matter, and what to do and c
 }
 ```
 
-- Step types: flash, reset, power, wait, drive, console, memory, current, capture, emulate.
+- Step types: flash, reset, power, supply, wait, drive, pattern, console, memory, current, capture, generate, scope,
+  emulate, wifi, ble (what a board supports is in `list_boards`).
 - Capture checks: frequency, duty, pulse_width, edge_count, level, latency, uart, spi, i2c.
 - Stimulus: PIO-timed patterns during a capture. Emulated peripherals: I²C target with registers, UART peer with scripted replies.
 
@@ -123,8 +126,9 @@ Agents can fetch both with `get_plan_guide`.
 
 | Path | What |
 |---|---|
-| [`examples/try-it/`](examples/try-it/) | Runs right now on the simulated station: no firmware build needed |
-| [`examples/plans/blinky.json`](examples/plans/blinky.json) | Minimal plan for your own NUCLEO-F411RE build |
+| [`examples/plans/blinky.json`](examples/plans/blinky.json) | Minimal plan for your own ESP32-S3-DevKitC-1 build |
+| [`examples/esp32s3/`](examples/esp32s3/) | Test firmware (PlatformIO) and plans for the ESP32-S3: pins and UART, Wi-Fi (HTTP + MQTT), BLE |
+| [`examples/try-it/`](examples/try-it/) | Tour of the plan format on a simulated NUCLEO-F411RE; runs only when a simulated station is listed in `list_boards` |
 | [`examples/python/run_plan.py`](examples/python/run_plan.py) | Validate, run, print the summary and console; exit code = verdict (CI-friendly) |
 | [`examples/js/run-plan.mjs`](examples/js/run-plan.mjs) | The same in Node |
 

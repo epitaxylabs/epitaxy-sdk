@@ -1,5 +1,391 @@
 {
   "$defs": {
+    "AnalogCheck": {
+      "additionalProperties": false,
+      "description": "Measurements on one scope signal: vfreq (Hz), vpp / vmean / vrms / vmin / vmax (volts).\nvmin/vmax/vpp use the 0.5 / 99.5 percentiles, so single noise spikes don't count.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "vfreq",
+            "vpp",
+            "vmean",
+            "vrms",
+            "vmin",
+            "vmax"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "signal": {
+          "title": "Signal",
+          "type": "string"
+        },
+        "expect": {
+          "$ref": "#/$defs/Range"
+        }
+      },
+      "required": [
+        "kind",
+        "signal",
+        "expect"
+      ],
+      "title": "AnalogCheck",
+      "type": "object"
+    },
+    "BleOp": {
+      "additionalProperties": false,
+      "description": "One GATT operation after connecting.  read: check the value; write: send value_hex or value_text;\nnotify: subscribe for duration_ms and check what arrives; services: check the GATT table.",
+      "properties": {
+        "op": {
+          "enum": [
+            "read",
+            "write",
+            "notify",
+            "services"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "char": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Characteristic UUID (16-bit like 2a19, or 128-bit)",
+          "title": "Char"
+        },
+        "value_hex": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value Hex"
+        },
+        "value_text": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value Text"
+        },
+        "response": {
+          "default": true,
+          "description": "write: with response (false = write without response)",
+          "title": "Response",
+          "type": "boolean"
+        },
+        "duration_ms": {
+          "default": 2000,
+          "description": "notify: how long to listen",
+          "maximum": 60000,
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "expect": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BleValue"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "read: the value; notify: at least one notification"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "notify: how many notifications (default at least 1)"
+        },
+        "expect_services": {
+          "description": "services: UUIDs that must exist",
+          "items": {
+            "type": "string"
+          },
+          "title": "Expect Services",
+          "type": "array"
+        }
+      },
+      "required": [
+        "op"
+      ],
+      "title": "BleOp",
+      "type": "object"
+    },
+    "BleStep": {
+      "additionalProperties": false,
+      "description": "BLE from the bench's central (list_boards `radio.ble`): scan for the DUT's advertisements and check them,\nthen optionally connect and run GATT operations.  present=false checks the DUT is NOT advertising.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional name, shown in results",
+          "title": "Id"
+        },
+        "continue_on_fail": {
+          "default": false,
+          "description": "Keep running later steps if this one fails",
+          "title": "Continue On Fail",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "ble",
+          "title": "Type",
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/BleTarget"
+        },
+        "scan_ms": {
+          "default": 3000,
+          "description": "How long to listen for advertisements",
+          "maximum": 60000,
+          "minimum": 100,
+          "title": "Scan Ms",
+          "type": "number"
+        },
+        "present": {
+          "default": true,
+          "title": "Present",
+          "type": "boolean"
+        },
+        "rssi_dbm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Median signal strength of the DUT's adverts"
+        },
+        "adv_interval_ms": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Median time between the DUT's adverts (BLE adds 0-10 ms random delay to each)"
+        },
+        "advertises": {
+          "description": "Service UUIDs the adverts must carry",
+          "items": {
+            "type": "string"
+          },
+          "title": "Advertises",
+          "type": "array"
+        },
+        "manufacturer_data_hex": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Must appear in the manufacturer data",
+          "title": "Manufacturer Data Hex"
+        },
+        "connect": {
+          "default": false,
+          "description": "Connect after scanning (implied by ops)",
+          "title": "Connect",
+          "type": "boolean"
+        },
+        "connect_timeout_ms": {
+          "default": 5000,
+          "exclusiveMinimum": 0,
+          "maximum": 30000,
+          "title": "Connect Timeout Ms",
+          "type": "number"
+        },
+        "ops": {
+          "items": {
+            "$ref": "#/$defs/BleOp"
+          },
+          "title": "Ops",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "target"
+      ],
+      "title": "BleStep",
+      "type": "object"
+    },
+    "BleTarget": {
+      "additionalProperties": false,
+      "description": "Which device is the DUT.  Other slots' devices may be in range (list_boards `radio.ble.shared_air`), so give\nthe firmware a unique advertised name and match on it.",
+      "properties": {
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Advertised local name, exact",
+          "title": "Name"
+        },
+        "name_prefix": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name Prefix"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "BLE address, if fixed in the firmware",
+          "title": "Address"
+        },
+        "service_uuid": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "An advertised service UUID (16-bit like 180f, or 128-bit)",
+          "title": "Service Uuid"
+        }
+      },
+      "title": "BleTarget",
+      "type": "object"
+    },
+    "BleValue": {
+      "additionalProperties": false,
+      "description": "Expected characteristic value: exact hex, a text substring, or a number decoded with `format`.",
+      "properties": {
+        "hex": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Exact bytes, e.g. '5a' or '01 02 03'",
+          "title": "Hex"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "UTF-8 text that must appear in the value",
+          "title": "Text"
+        },
+        "number": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "format": {
+          "anyOf": [
+            {
+              "enum": [
+                "u8",
+                "i8",
+                "u16le",
+                "i16le",
+                "u32le",
+                "i32le",
+                "u16be",
+                "i16be",
+                "u32be",
+                "i32be",
+                "f32le"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How to decode `number` from the value's first bytes",
+          "title": "Format"
+        }
+      },
+      "title": "BleValue",
+      "type": "object"
+    },
     "CaptureStep": {
       "additionalProperties": false,
       "description": "T4-T7: record signals with the logic analyzer, run `during` actions, then evaluate `checks`.",
@@ -90,6 +476,18 @@
           },
           "title": "During",
           "type": "array"
+        },
+        "trigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Trigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wait for an event; times stay relative to the record start, and results give the trigger time"
         },
         "checks": {
           "items": {
@@ -357,7 +755,7 @@
         },
         "at_ms": {
           "default": 0,
-          "description": "Inside capture.during: offset from capture start",
+          "description": "Inside capture.during: offset from capture start (approximate: can land up to ~30 ms later in the record)",
           "minimum": 0,
           "title": "At Ms",
           "type": "number"
@@ -669,6 +1067,155 @@
         "expect"
       ],
       "title": "FrequencyCheck",
+      "type": "object"
+    },
+    "GenerateStep": {
+      "additionalProperties": false,
+      "description": "Signal generator output on an analog output pin (slot `analog_out`), e.g. into a DUT ADC input.\nRuns until the job ends, a later generate with state off, or (inside scope.during) the end of the scope step.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional name, shown in results",
+          "title": "Id"
+        },
+        "continue_on_fail": {
+          "default": false,
+          "description": "Keep running later steps if this one fails",
+          "title": "Continue On Fail",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "generate",
+          "title": "Type",
+          "type": "string"
+        },
+        "signal": {
+          "title": "Signal",
+          "type": "string"
+        },
+        "waveform": {
+          "default": "sine",
+          "enum": [
+            "sine",
+            "square",
+            "triangle",
+            "sawtooth",
+            "pulse",
+            "dc",
+            "noise"
+          ],
+          "title": "Waveform",
+          "type": "string"
+        },
+        "hz": {
+          "default": 1000,
+          "maximum": 25000000.0,
+          "minimum": 0,
+          "title": "Hz",
+          "type": "number"
+        },
+        "vpp": {
+          "default": 1.0,
+          "description": "Peak-to-peak volts",
+          "maximum": 20,
+          "minimum": 0,
+          "title": "Vpp",
+          "type": "number"
+        },
+        "offset_v": {
+          "default": 0,
+          "description": "Centre (DC offset) volts",
+          "maximum": 10,
+          "minimum": -10,
+          "title": "Offset V",
+          "type": "number"
+        },
+        "duty_pct": {
+          "default": 50,
+          "description": "Square/pulse high time",
+          "exclusiveMaximum": 100,
+          "exclusiveMinimum": 0,
+          "title": "Duty Pct",
+          "type": "number"
+        },
+        "state": {
+          "default": "on",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "at_ms": {
+          "default": 0,
+          "description": "Inside scope.during: offset from capture start (some generators start before the capture regardless)",
+          "minimum": 0,
+          "title": "At Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "type",
+        "signal"
+      ],
+      "title": "GenerateStep",
+      "type": "object"
+    },
+    "HttpRoute": {
+      "additionalProperties": false,
+      "description": "A response of the test network's HTTP server (http://<gateway>/...).",
+      "properties": {
+        "method": {
+          "default": "GET",
+          "enum": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "path": {
+          "maxLength": 200,
+          "pattern": "^/",
+          "title": "Path",
+          "type": "string"
+        },
+        "status": {
+          "default": 200,
+          "maximum": 599,
+          "minimum": 100,
+          "title": "Status",
+          "type": "integer"
+        },
+        "body": {
+          "default": "",
+          "maxLength": 4096,
+          "title": "Body",
+          "type": "string"
+        },
+        "content_type": {
+          "default": "text/plain",
+          "maxLength": 100,
+          "title": "Content Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "HttpRoute",
       "type": "object"
     },
     "I2cCheck": {
@@ -1023,6 +1570,36 @@
       "title": "MemoryStep",
       "type": "object"
     },
+    "MqttSend": {
+      "additionalProperties": false,
+      "description": "A message the test network's MQTT broker publishes to the DUT, at_ms after the step starts.",
+      "properties": {
+        "topic": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Topic",
+          "type": "string"
+        },
+        "payload": {
+          "default": "",
+          "maxLength": 4096,
+          "title": "Payload",
+          "type": "string"
+        },
+        "at_ms": {
+          "default": 0,
+          "maximum": 120000,
+          "minimum": 0,
+          "title": "At Ms",
+          "type": "number"
+        }
+      },
+      "required": [
+        "topic"
+      ],
+      "title": "MqttSend",
+      "type": "object"
+    },
     "PatternStep": {
       "additionalProperties": false,
       "description": "T7: play a waveform into a DUT input (inside capture.during).  Timing resolution ~7 ns.\n\nEither `edges` = [[level, duration_us], ...] played `repeat` times, or `square` (repeat = number of\nperiods).  repeat 0 = keep going until the capture ends.  After a finite pattern the pin holds the last level.",
@@ -1204,6 +1781,51 @@
       "title": "PowerStep",
       "type": "object"
     },
+    "PulseCondition": {
+      "additionalProperties": false,
+      "description": "Trigger on a pulse by width: positive = high pulse, negative = low pulse.",
+      "properties": {
+        "polarity": {
+          "default": "positive",
+          "enum": [
+            "positive",
+            "negative"
+          ],
+          "title": "Polarity",
+          "type": "string"
+        },
+        "min_us": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pulse longer than this",
+          "title": "Min Us"
+        },
+        "max_us": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Pulse shorter than this",
+          "title": "Max Us"
+        }
+      },
+      "title": "PulseCondition",
+      "type": "object"
+    },
     "PulseWidthCheck": {
       "additionalProperties": false,
       "properties": {
@@ -1368,6 +1990,196 @@
       "title": "ResetStep",
       "type": "object"
     },
+    "ScopeStep": {
+      "additionalProperties": false,
+      "description": "Record analog signals (slot `analog_in`, up to 4) with the oscilloscope, run `during` actions, then\nevaluate `checks`.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional name, shown in results",
+          "title": "Id"
+        },
+        "continue_on_fail": {
+          "default": false,
+          "description": "Keep running later steps if this one fails",
+          "title": "Continue On Fail",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "scope",
+          "title": "Type",
+          "type": "string"
+        },
+        "signals": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Signals",
+          "type": "array"
+        },
+        "duration_ms": {
+          "exclusiveMinimum": 0,
+          "maximum": 2000,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "samplerate_hz": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100000000,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Default: chosen by the station",
+          "title": "Samplerate Hz"
+        },
+        "range_v": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Input range [min, max] volts (default +-5 V)",
+          "title": "Range V"
+        },
+        "during": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "generate": "#/$defs/GenerateStep",
+                "wait": "#/$defs/WaitStep"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/GenerateStep"
+              },
+              {
+                "$ref": "#/$defs/WaitStep"
+              }
+            ]
+          },
+          "title": "During",
+          "type": "array"
+        },
+        "trigger": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Trigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Wait for an event (analog: level crossing with hysteresis)"
+        },
+        "checks": {
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "shape": "#/$defs/ShapeCheck",
+                "vfreq": "#/$defs/AnalogCheck",
+                "vmax": "#/$defs/AnalogCheck",
+                "vmean": "#/$defs/AnalogCheck",
+                "vmin": "#/$defs/AnalogCheck",
+                "vpp": "#/$defs/AnalogCheck",
+                "vrms": "#/$defs/AnalogCheck"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/AnalogCheck"
+              },
+              {
+                "$ref": "#/$defs/ShapeCheck"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Checks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "signals",
+        "duration_ms",
+        "checks"
+      ],
+      "title": "ScopeStep",
+      "type": "object"
+    },
+    "ShapeCheck": {
+      "additionalProperties": false,
+      "description": "How well the signal matches an ideal waveform at its measured frequency: best correlation over phase\n(1 = identical shape; a clean generator gives > 0.98, a sine against a triangle model ~0.97).",
+      "properties": {
+        "kind": {
+          "const": "shape",
+          "title": "Kind",
+          "type": "string"
+        },
+        "signal": {
+          "title": "Signal",
+          "type": "string"
+        },
+        "waveform": {
+          "enum": [
+            "sine",
+            "square",
+            "triangle",
+            "sawtooth"
+          ],
+          "title": "Waveform",
+          "type": "string"
+        },
+        "min_match": {
+          "default": 0.98,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Min Match",
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "signal",
+        "waveform"
+      ],
+      "title": "ShapeCheck",
+      "type": "object"
+    },
     "SpiCheck": {
       "additionalProperties": false,
       "properties": {
@@ -1505,6 +2317,131 @@
       "title": "Square",
       "type": "object"
     },
+    "SupplyStep": {
+      "additionalProperties": false,
+      "description": "Programmable power supply on one of the slot's rails: set voltage and current limit, switch it on or off,\nthen (after settle_ms) optionally check the measured voltage, current and CV/CC mode.  Rails the plan switched\non are switched off when the job ends.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional name, shown in results",
+          "title": "Id"
+        },
+        "continue_on_fail": {
+          "default": false,
+          "description": "Keep running later steps if this one fails",
+          "title": "Continue On Fail",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "supply",
+          "title": "Type",
+          "type": "string"
+        },
+        "rail": {
+          "description": "Rail name from list_boards `supplies`, e.g. VIN",
+          "title": "Rail",
+          "type": "string"
+        },
+        "state": {
+          "default": "on",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "voltage_v": {
+          "anyOf": [
+            {
+              "maximum": 60,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Voltage V"
+        },
+        "current_limit_ma": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 20000,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Current Limit Ma"
+        },
+        "settle_ms": {
+          "default": 100,
+          "description": "Wait before measuring",
+          "maximum": 10000,
+          "minimum": 0,
+          "title": "Settle Ms",
+          "type": "number"
+        },
+        "expect_voltage_v": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "expect_current_ma": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "expect_mode": {
+          "anyOf": [
+            {
+              "enum": [
+                "CV",
+                "CC"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CC = the supply is current-limiting",
+          "title": "Expect Mode"
+        }
+      },
+      "required": [
+        "type",
+        "rail"
+      ],
+      "title": "SupplyStep",
+      "type": "object"
+    },
     "Target": {
       "additionalProperties": false,
       "properties": {
@@ -1531,6 +2468,82 @@
         "board"
       ],
       "title": "Target",
+      "type": "object"
+    },
+    "Trigger": {
+      "additionalProperties": false,
+      "description": "Start the record on an event instead of immediately.  `signal` may be a digital pin (logic analyzer) or an\nanalog pin (scope input), whichever step it is on (mixed-signal triggering where the station supports it).",
+      "properties": {
+        "signal": {
+          "title": "Signal",
+          "type": "string"
+        },
+        "edge": {
+          "default": "rising",
+          "enum": [
+            "rising",
+            "falling",
+            "either"
+          ],
+          "title": "Edge",
+          "type": "string"
+        },
+        "pulse": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PulseCondition"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Trigger on pulse width instead of an edge"
+        },
+        "level_v": {
+          "default": 0.0,
+          "description": "Analog sources: threshold volts (ignored for digital pins)",
+          "title": "Level V",
+          "type": "number"
+        },
+        "hysteresis_v": {
+          "default": 0.05,
+          "description": "Analog sources: noise band around the level",
+          "minimum": 0,
+          "title": "Hysteresis V",
+          "type": "number"
+        },
+        "position_pct": {
+          "default": 50,
+          "description": "Trigger position in the record: % of the record BEFORE the trigger (0 = all after, 100 = all before)",
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Position Pct",
+          "type": "number"
+        },
+        "timeout_ms": {
+          "default": 1000,
+          "description": "Fail the step if no trigger within this time",
+          "exclusiveMinimum": 0,
+          "maximum": 60000,
+          "title": "Timeout Ms",
+          "type": "number"
+        },
+        "mode": {
+          "default": "normal",
+          "description": "normal: wait for the trigger (no trigger = fail); auto: record anyway after the timeout",
+          "enum": [
+            "normal",
+            "auto"
+          ],
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "required": [
+        "signal"
+      ],
+      "title": "Trigger",
       "type": "object"
     },
     "UartCheck": {
@@ -1757,6 +2770,229 @@
       ],
       "title": "WaitStep",
       "type": "object"
+    },
+    "WifiExpect": {
+      "additionalProperties": false,
+      "description": "Events the DUT must (or must not) cause on the test network.  count defaults to 'at least once'; use\n{\"max\": 0} for 'never' (e.g. no join with a wrong password).",
+      "properties": {
+        "event": {
+          "description": "join, auth_fail (wrong password), leave, dhcp, dns, ntp, http (a request from the DUT), mqtt_subscribe, mqtt_publish (from the DUT), mqtt_deliver (an mqtt_send reached the subscribed DUT), udp",
+          "enum": [
+            "join",
+            "auth_fail",
+            "leave",
+            "dhcp",
+            "dns",
+            "ntp",
+            "http",
+            "mqtt_subscribe",
+            "mqtt_publish",
+            "mqtt_deliver",
+            "udp"
+          ],
+          "title": "Event",
+          "type": "string"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "http: request method",
+          "title": "Method"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "http: request path; * wildcards allowed (/api/*)",
+          "title": "Path"
+        },
+        "topic": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "mqtt: topic; + and # wildcards match published topics",
+          "title": "Topic"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "dns: the name looked up",
+          "title": "Name"
+        },
+        "contains": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Substring of the request body / MQTT payload",
+          "title": "Contains"
+        },
+        "count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How many matching events (default: at least 1)"
+        },
+        "within_ms": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The first match must come this soon after the window starts (see the step's `since`)",
+          "title": "Within Ms"
+        },
+        "rssi_dbm": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "join: signal strength the access point saw"
+        }
+      },
+      "required": [
+        "event"
+      ],
+      "title": "WifiExpect",
+      "type": "object"
+    },
+    "WifiStep": {
+      "additionalProperties": false,
+      "description": "The slot's test Wi-Fi network (SSID, password and server address in list_boards `radio.wifi`).  When a plan\nhas a wifi step, the network comes up as the job starts, so firmware can join while it boots; it goes down when\nthe job ends.  The step serves HTTP routes, publishes MQTT messages to the DUT, and checks what the DUT did on\nthe network during the window.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional name, shown in results",
+          "title": "Id"
+        },
+        "continue_on_fail": {
+          "default": false,
+          "description": "Keep running later steps if this one fails",
+          "title": "Continue On Fail",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "wifi",
+          "title": "Type",
+          "type": "string"
+        },
+        "ap": {
+          "default": "on",
+          "description": "off takes the network down (to test reconnects); a later step with on brings it back",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "title": "Ap",
+          "type": "string"
+        },
+        "duration_ms": {
+          "default": 5000,
+          "description": "How long to watch",
+          "maximum": 120000,
+          "minimum": 0,
+          "title": "Duration Ms",
+          "type": "number"
+        },
+        "since": {
+          "default": "ap_up",
+          "description": "Window start for expectations: when the network last came up (default) or when this step starts",
+          "enum": [
+            "ap_up",
+            "step"
+          ],
+          "title": "Since",
+          "type": "string"
+        },
+        "until_matched": {
+          "default": true,
+          "description": "Finish early once every expectation has passed",
+          "title": "Until Matched",
+          "type": "boolean"
+        },
+        "http_routes": {
+          "description": "Kept for the rest of the job",
+          "items": {
+            "$ref": "#/$defs/HttpRoute"
+          },
+          "title": "Http Routes",
+          "type": "array"
+        },
+        "mqtt_send": {
+          "items": {
+            "$ref": "#/$defs/MqttSend"
+          },
+          "title": "Mqtt Send",
+          "type": "array"
+        },
+        "expect": {
+          "items": {
+            "$ref": "#/$defs/WifiExpect"
+          },
+          "title": "Expect",
+          "type": "array"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "WifiStep",
+      "type": "object"
     }
   },
   "additionalProperties": false,
@@ -1786,11 +3022,20 @@
     "target": {
       "$ref": "#/$defs/Target"
     },
+    "requires": {
+      "additionalProperties": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "description": "Setup the slot must have (fp-setup/0.1): role -> {field or capability: value}. Numbers are minimums, [lo, hi] ranges must be covered, lists must all be offered, strings match exactly. E.g. {\"logic_analyzer\": {\"max_samplerate_hz\": 50000000}, \"psu\": {\"max_v\": 12}}",
+      "title": "Requires",
+      "type": "object"
+    },
     "images": {
       "additionalProperties": {
         "$ref": "#/$defs/Image"
       },
-      "minProperties": 1,
+      "description": "Firmware images; needed only if a step flashes",
       "title": "Images",
       "type": "object"
     },
@@ -1816,16 +3061,21 @@
       "items": {
         "discriminator": {
           "mapping": {
+            "ble": "#/$defs/BleStep",
             "capture": "#/$defs/CaptureStep",
             "console": "#/$defs/ConsoleStep",
             "current": "#/$defs/CurrentStep",
             "drive": "#/$defs/DriveStep",
             "emulate": "#/$defs/EmulateStep",
             "flash": "#/$defs/FlashStep",
+            "generate": "#/$defs/GenerateStep",
             "memory": "#/$defs/MemoryStep",
             "power": "#/$defs/PowerStep",
             "reset": "#/$defs/ResetStep",
-            "wait": "#/$defs/WaitStep"
+            "scope": "#/$defs/ScopeStep",
+            "supply": "#/$defs/SupplyStep",
+            "wait": "#/$defs/WaitStep",
+            "wifi": "#/$defs/WifiStep"
           },
           "propertyName": "type"
         },
@@ -1859,6 +3109,21 @@
           },
           {
             "$ref": "#/$defs/EmulateStep"
+          },
+          {
+            "$ref": "#/$defs/GenerateStep"
+          },
+          {
+            "$ref": "#/$defs/ScopeStep"
+          },
+          {
+            "$ref": "#/$defs/SupplyStep"
+          },
+          {
+            "$ref": "#/$defs/WifiStep"
+          },
+          {
+            "$ref": "#/$defs/BleStep"
           }
         ]
       },
@@ -1870,7 +3135,6 @@
   "required": [
     "name",
     "target",
-    "images",
     "steps"
   ],
   "title": "FP1001 test plan (fp-testplan/0.1)",

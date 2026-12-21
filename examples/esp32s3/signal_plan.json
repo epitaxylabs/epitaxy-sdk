@@ -1,0 +1,133 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "ESP32-S3 signal test",
+  "description": "Smoke firmware with the logic analyzer: PWM, level, UART TX, UART echo and input-to-output latency.",
+  "target": {
+    "board": "ESP32-S3-DevKitC-1",
+    "mcu": "ESP32-S3"
+  },
+  "images": {
+    "app": {
+      "file": "build/merged.bin",
+      "format": "bin",
+      "load_address": 0
+    }
+  },
+  "power": {
+    "vdd": 3.3,
+    "source": "usb"
+  },
+  "timeout_s": 90,
+  "steps": [
+    {
+      "type": "flash",
+      "id": "flash"
+    },
+    {
+      "type": "console",
+      "id": "boot banner",
+      "pattern": "smoke ready v1",
+      "within_ms": 4000
+    },
+    {
+      "type": "capture",
+      "id": "outputs",
+      "signals": [
+        "OUT0",
+        "OUT1",
+        "OUT3",
+        "UTX"
+      ],
+      "duration_ms": 500,
+      "samplerate_hz": 2000000,
+      "checks": [
+        {
+          "kind": "frequency",
+          "signal": "OUT0",
+          "expect": {
+            "value": 1000,
+            "tol_pct": 1
+          }
+        },
+        {
+          "kind": "duty",
+          "signal": "OUT0",
+          "expect": {
+            "value": 50,
+            "tol": 2
+          }
+        },
+        {
+          "kind": "frequency",
+          "signal": "OUT1",
+          "expect": {
+            "value": 100,
+            "tol_pct": 1
+          }
+        },
+        {
+          "kind": "duty",
+          "signal": "OUT1",
+          "expect": {
+            "value": 25,
+            "tol": 2
+          }
+        },
+        {
+          "kind": "level",
+          "signal": "OUT3",
+          "expect": "high"
+        },
+        {
+          "kind": "uart",
+          "signal": "UTX",
+          "baud": 115200,
+          "pattern": "T=\\d+"
+        }
+      ]
+    },
+    {
+      "type": "capture",
+      "id": "input to output",
+      "signals": [
+        "IN0",
+        "OUT2"
+      ],
+      "duration_ms": 200,
+      "samplerate_hz": 10000000,
+      "during": [
+        {
+          "type": "drive",
+          "signal": "IN0",
+          "level": "low",
+          "at_ms": 50,
+          "pulse_ms": 50
+        }
+      ],
+      "checks": [
+        {
+          "kind": "latency",
+          "start": {
+            "signal": "IN0",
+            "edge": "falling"
+          },
+          "end": {
+            "signal": "OUT2",
+            "edge": "falling"
+          },
+          "expect": {
+            "max": 100
+          }
+        }
+      ]
+    }
+  ],
+  "signals": {
+    "OUT0": "GPIO4",
+    "OUT1": "GPIO5",
+    "OUT2": "GPIO6",
+    "OUT3": "GPIO7",
+    "IN0": "GPIO15",
+    "UTX": "GPIO17"
+  }
+}

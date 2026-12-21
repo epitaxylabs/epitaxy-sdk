@@ -1,0 +1,98 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "ESP32-S3 Wi-Fi test",
+  "description": "Joins the slot's test network, gets an address, syncs time over NTP, talks HTTP and MQTT to the gateway.",
+  "target": {
+    "board": "ESP32-S3-DevKitC-1",
+    "mcu": "ESP32-S3"
+  },
+  "images": {
+    "app": {
+      "file": "build/merged.bin",
+      "format": "bin",
+      "load_address": 0
+    }
+  },
+  "power": {
+    "vdd": 3.3,
+    "source": "usb"
+  },
+  "timeout_s": 90,
+  "steps": [
+    {
+      "type": "flash",
+      "id": "flash"
+    },
+    {
+      "type": "console",
+      "id": "boot banner",
+      "pattern": "smoke ready v1",
+      "within_ms": 5000
+    },
+    {
+      "type": "wifi",
+      "id": "join and talk",
+      "duration_ms": 30000,
+      "http_routes": [
+        {
+          "method": "GET",
+          "path": "/api/time",
+          "body": "2026-12-21T00:00:00Z"
+        },
+        {
+          "method": "POST",
+          "path": "/api/report",
+          "status": 204,
+          "body": ""
+        }
+      ],
+      "mqtt_send": [
+        {
+          "topic": "epx/A/cmd",
+          "payload": "led on",
+          "at_ms": 8000
+        }
+      ],
+      "expect": [
+        {
+          "event": "join",
+          "within_ms": 45000
+        },
+        {
+          "event": "dhcp"
+        },
+        {
+          "event": "http",
+          "method": "GET",
+          "path": "/api/time"
+        },
+        {
+          "event": "http",
+          "method": "POST",
+          "path": "/api/report",
+          "contains": "n="
+        },
+        {
+          "event": "mqtt_subscribe",
+          "topic": "epx/A/cmd"
+        },
+        {
+          "event": "mqtt_publish",
+          "topic": "epx/A/temp",
+          "count": {
+            "min": 3
+          }
+        },
+        {
+          "event": "mqtt_deliver",
+          "topic": "epx/A/cmd"
+        },
+        {
+          "event": "mqtt_publish",
+          "topic": "epx/A/ack",
+          "contains": "led on"
+        }
+      ]
+    }
+  ]
+}

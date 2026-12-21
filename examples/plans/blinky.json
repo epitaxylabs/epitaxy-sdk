@@ -1,33 +1,32 @@
 {
   "schema": "fp-testplan/0.1",
   "name": "blinky acceptance",
-  "description": "LED on PA5 blinks at 10 Hz, 50% duty; banner on the console.",
+  "description": "LED on GPIO4 blinks at 10 Hz, 50% duty; banner on the console.",
   "target": {
-    "board": "NUCLEO-F411RE"
+    "board": "ESP32-S3-DevKitC-1",
+    "mcu": "ESP32-S3"
   },
   "images": {
     "app": {
-      "file": "build/app.elf"
+      "file": "build/merged.bin",
+      "format": "bin",
+      "load_address": 0
     }
   },
   "signals": {
-    "LED": "PA5"
+    "LED": "GPIO4"
   },
-  "timeout_s": 60,
   "steps": [
     {
-      "type": "flash",
-      "id": "flash"
+      "type": "flash"
     },
     {
       "type": "console",
-      "id": "boot banner",
       "pattern": "app ready",
-      "within_ms": 1000
+      "within_ms": 3000
     },
     {
       "type": "capture",
-      "id": "blink",
       "signals": [
         "LED"
       ],

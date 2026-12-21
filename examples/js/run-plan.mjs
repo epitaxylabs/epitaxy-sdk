@@ -1,6 +1,6 @@
 // Run a test plan on a real board and print the result (Node 18+).
 //   export EPITAXY_API_KEY=fpu_...
-//   node run-plan.mjs ../plans/blinky.json build/app.elf
+//   node run-plan.mjs ../plans/blinky.json build/merged.bin
 //   node run-plan.mjs ../try-it/plan.json ../try-it/sim_fw/demo.json     # try it now (simulated station)
 import { readFile } from "node:fs/promises";
 import { Epitaxy } from "../../js/dist/index.js";   // or "@epitaxy/client" once installed from npm
