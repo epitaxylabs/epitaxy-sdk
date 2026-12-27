@@ -56,10 +56,13 @@
       "expect": [
         {
           "event": "join",
-          "within_ms": 45000
+          "within_ms": 10000
         },
         {
           "event": "dhcp"
+        },
+        {
+          "event": "ntp"
         },
         {
           "event": "http",

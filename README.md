@@ -39,9 +39,10 @@ Any MCP client that speaks streamable HTTP works the same way: URL `https://epit
 | `validate_plan` | Schema check + which boards could run it; nothing runs |
 | `submit_test` | Submit a plan with firmware (`files_base64`, or `uploads` for big files); optional `wait_s` |
 | `wait_for_result` / `get_result` | Job state, verdict, per-check results |
+| `get_waveform` | What a capture or scope step recorded: edges, frequency, high time, an ASCII trace |
 | `get_artifact` / `get_artifact_url` | Console and logs as text; download URL for any artifact (captures) |
 | `create_upload_url` | Presigned upload for firmware over ~3 MB |
-| `list_jobs` / `cancel_job` | Your recent jobs; cancel a queued one |
+| `list_jobs` / `cancel_job` | Your recent jobs; cancel one that is queued or running |
 
 Then ask: *"Write firmware for the ESP32-S3-DevKitC-1 that blinks GPIO4 at 10 Hz, 50% duty, and verify it on real
 hardware."* `list_boards` shows which boards are online, their wired pins, and radio settings.
@@ -62,6 +63,7 @@ job = ep.submit("plan.json", files={"build/merged.bin": "build/merged.bin"}, wai
 print(job.verdict)                                # "pass" | "fail" | "error"
 print(job.summary)
 print(job.text("console_1.txt"))                  # text artifacts
+print(job.waveform(2))                            # what capture step 2 recorded: edges, frequency, ASCII trace
 job.download("capture_3.npz", "out/")             # any artifact, e.g. logic captures (numpy .npz)
 ```
 
@@ -79,6 +81,9 @@ const plan = JSON.parse(await readFile("plan.json", "utf8"));
 const job = await ep.submit(plan, { files: { "build/merged.bin": await readFile("build/merged.bin") }, waitS: 120 });
 console.log(job.verdict, job.summary);
 ```
+
+Both clients repeat calls that only read (such as waiting for a result) after a network error. Submitting is never repeated,
+so a test cannot run twice by accident. `job.cancel()` also stops a running job, after its current step.
 
 ### Anything else
 
@@ -116,7 +121,8 @@ A plan says which board, which firmware, which pins matter, and what to do and c
 
 - Step types: flash, reset, power, supply, wait, drive, pattern, console, memory, current, capture, generate, scope,
   emulate, wifi, ble (what a board supports is in `list_boards`).
-- Capture checks: frequency, duty, pulse_width, edge_count, level, latency, uart, spi, i2c.
+- Capture (logic) checks: frequency, duty, pulse_width, edge_count, level, latency, uart, spi, i2c.
+- Scope (analog) checks: vfreq, vpp, vmean, vrms, vmin, vmax, shape. For boards with analog pins in `list_boards`.
 - Stimulus: PIO-timed patterns during a capture. Emulated peripherals: I²C target with registers, UART peer with scripted replies.
 
 Full guide: [`docs/testplan.md`](docs/testplan.md). JSON schema: [`schema/fp-testplan-0.1.json`](schema/fp-testplan-0.1.json).
@@ -126,9 +132,10 @@ Agents can fetch both with `get_plan_guide`.
 
 | Path | What |
 |---|---|
+| [`examples/smart-lamp/`](examples/smart-lamp/) | **Start here.** A complete ESP32-S3 project: firmware, three test plans, and a script that builds it and tests it on a real board |
 | [`examples/plans/blinky.json`](examples/plans/blinky.json) | Minimal plan for your own ESP32-S3-DevKitC-1 build |
 | [`examples/esp32s3/`](examples/esp32s3/) | Test firmware (PlatformIO) and plans for the ESP32-S3: pins and UART, Wi-Fi (HTTP + MQTT), BLE |
-| [`examples/try-it/`](examples/try-it/) | Tour of the plan format on a simulated NUCLEO-F411RE; runs only when a simulated station is listed in `list_boards` |
+| [`examples/try-it/`](examples/try-it/) | Tour of the plan format, for reading: it targets a simulated board that is not online |
 | [`examples/python/run_plan.py`](examples/python/run_plan.py) | Validate, run, print the summary and console; exit code = verdict (CI-friendly) |
 | [`examples/js/run-plan.mjs`](examples/js/run-plan.mjs) | The same in Node |
 
@@ -138,6 +145,12 @@ Every job returns a verdict per step and per check, with the measured value and 
 `frequency LED  10.0 Hz  expect [9.8, 10.2]`. Artifacts include console logs, flash logs, emulator transcripts,
 `result.json`, and raw logic captures: `capture_N.npz` holds `samples` (one uint32 word per sample), `samplerate`, and the signal `names` with their `bits` in the word. They're kept for
 30 days.
+
+## Development
+
+`python/`: `pip install -e .[dev]`, then `pytest`. `js/`: `npm ci`, `npm run build` (commit `dist/`), `npm test`. CI runs both and
+checks every example plan against the schema. `docs/testplan.md` and `schema/` are copies: when the plan format changes on the
+service, `python tools/update_plan_format.py` (needs an API key) fetches the current ones.
 
 ## License
 

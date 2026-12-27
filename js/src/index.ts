@@ -8,6 +8,10 @@
 export const DEFAULT_URL = "https://epitaxy.dev";
 const INLINE_LIMIT = 3_000_000;   // bytes; larger firmware goes through a presigned upload URL
 const SERVER_WAIT_S = 50;         // the server holds a wait call at most this long
+const CALL_TIMEOUT_MS = 90_000;
+const RETRY_DELAYS_MS = [500, 2000, 5000];   // after a network error or a busy server, for calls that only read
+const READ_ONLY = new Set(["list_boards", "get_plan_guide", "validate_plan", "wait_for_result", "get_result", "list_jobs",
+  "get_waveform", "get_artifact", "get_artifact_url"]);
 
 export class EpitaxyError extends Error {
   constructor(message: string) { super(message); this.name = "EpitaxyError"; }
@@ -15,6 +19,15 @@ export class EpitaxyError extends Error {
 
 export type Verdict = "pass" | "fail" | "error";
 export type JobState = "queued" | "running" | "done" | "cancelled";
+
+export interface WaveformOptions {
+  /** Step index (default: the first capture or scope step). */
+  step?: number;
+  signals?: string[];
+  startUs?: number;
+  durationUs?: number;
+  maxEdges?: number;
+}
 
 export interface JobView {
   job_id: string;
@@ -85,6 +98,8 @@ export class Job {
     return this;
   }
 
+  /** Cancel a queued job, or ask the station to stop a running one: it stops after the current step, so `state` can
+   *  still be "running" here; `wait()` returns once it is "cancelled". */
   async cancel(): Promise<this> {
     this.raw = await this.client.call<JobView>("cancel_job", { job_id: this.id });
     return this;
@@ -93,6 +108,12 @@ export class Job {
   /** A text artifact (console_N.txt, flash_N.log, emulator_N.log, result.json); last 20 kB if long. */
   async text(name: string): Promise<string> {
     return (await this.client.call<{ text: string }>("get_artifact", { job_id: this.id, name })).text;
+  }
+
+  /** What a capture or scope step recorded: edges, high time, frequency and an ASCII trace per signal. */
+  waveform(o: WaveformOptions = {}): Promise<any> {
+    return this.client.call("get_waveform", { job_id: this.id, step: o.step, signals: o.signals, start_us: o.startUs,
+                                              duration_us: o.durationUs, max_edges: o.maxEdges });
   }
 
   /** Any artifact, including binary captures, as bytes. */
@@ -118,15 +139,31 @@ export class Epitaxy {
     this.fetchImpl = opts.fetch ?? globalThis.fetch.bind(globalThis);
   }
 
-  /** Call one API tool by name. Throws EpitaxyError on errors. */
+  private async post(body: string, delays: number[]): Promise<Response> {
+    for (let i = 0; ; i++) {
+      const last = i >= delays.length;
+      try {
+        const r = await this.fetchImpl(this.baseUrl + "/mcp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream",
+                     Authorization: `Bearer ${this.apiKey}` },
+          body, signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
+        });
+        if (last || ![429, 502, 503, 504].includes(r.status)) return r;
+      } catch (e: any) {
+        if (last) throw new EpitaxyError(`cannot reach ${this.baseUrl}: ${e?.cause?.message ?? e?.message ?? e}`);
+      }
+      await new Promise((done) => setTimeout(done, delays[i]));
+    }
+  }
+
+  /** Call one API tool by name. Throws EpitaxyError on errors.
+   *  Calls that only read are repeated after a network error; submitting never is, so nothing runs twice. */
   async call<T = any>(tool: string, args: Record<string, unknown> = {}): Promise<T> {
     const clean = Object.fromEntries(Object.entries(args).filter(([, v]) => v !== undefined && v !== null));
-    const r = await this.fetchImpl(this.baseUrl + "/mcp", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream",
-                 Authorization: `Bearer ${this.apiKey}` },
-      body: JSON.stringify({ jsonrpc: "2.0", id: this.ids++, method: "tools/call", params: { name: tool, arguments: clean } }),
-    });
+    const r = await this.post(JSON.stringify({ jsonrpc: "2.0", id: this.ids++, method: "tools/call",
+                                               params: { name: tool, arguments: clean } }),
+                              READ_ONLY.has(tool) ? RETRY_DELAYS_MS : []);
     if (r.status === 401) throw new EpitaxyError("invalid or revoked API key");
     if (!r.ok) throw new EpitaxyError(`HTTP ${r.status}: ${(await r.text()).slice(0, 300)}`);
     const msg: any = await r.json();

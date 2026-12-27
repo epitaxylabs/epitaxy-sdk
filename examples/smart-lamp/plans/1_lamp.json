@@ -1,0 +1,128 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "lamp: brightness and button",
+  "description": "PWM after boot, then the test rig presses the button.",
+  "target": {
+    "board": "ESP32-S3-DevKitC-1",
+    "mcu": "ESP32-S3"
+  },
+  "images": {
+    "app": {
+      "file": "build/merged.bin",
+      "format": "bin",
+      "load_address": 0
+    }
+  },
+  "power": {
+    "vdd": 3.3,
+    "source": "usb"
+  },
+  "signals": {
+    "LAMP": "GPIO4",
+    "BUTTON": "GPIO15"
+  },
+  "timeout_s": 90,
+  "steps": [
+    {
+      "type": "flash"
+    },
+    {
+      "type": "console",
+      "id": "boots",
+      "pattern": "lamp ready",
+      "within_ms": 5000
+    },
+    {
+      "type": "capture",
+      "id": "25 % after boot",
+      "signals": [
+        "LAMP"
+      ],
+      "duration_ms": 100,
+      "checks": [
+        {
+          "kind": "frequency",
+          "signal": "LAMP",
+          "expect": {
+            "value": 1000,
+            "tol_pct": 1
+          }
+        },
+        {
+          "kind": "duty",
+          "signal": "LAMP",
+          "expect": {
+            "value": 25,
+            "tol": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "type": "drive",
+      "id": "press",
+      "signal": "BUTTON",
+      "level": "low",
+      "pulse_ms": 80
+    },
+    {
+      "type": "capture",
+      "id": "50 % after one press",
+      "signals": [
+        "LAMP"
+      ],
+      "duration_ms": 100,
+      "checks": [
+        {
+          "kind": "frequency",
+          "signal": "LAMP",
+          "expect": {
+            "value": 1000,
+            "tol_pct": 1
+          }
+        },
+        {
+          "kind": "duty",
+          "signal": "LAMP",
+          "expect": {
+            "value": 50,
+            "tol": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "type": "drive",
+      "id": "press again",
+      "signal": "BUTTON",
+      "level": "low",
+      "pulse_ms": 80
+    },
+    {
+      "type": "capture",
+      "id": "75 % after two presses",
+      "signals": [
+        "LAMP"
+      ],
+      "duration_ms": 100,
+      "checks": [
+        {
+          "kind": "frequency",
+          "signal": "LAMP",
+          "expect": {
+            "value": 1000,
+            "tol_pct": 1
+          }
+        },
+        {
+          "kind": "duty",
+          "signal": "LAMP",
+          "expect": {
+            "value": 75,
+            "tol": 1.5
+          }
+        }
+      ]
+    }
+  ]
+}

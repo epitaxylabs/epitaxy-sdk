@@ -1,11 +1,8 @@
-# Try it now
+# Tour of the plan format
 
-`plan.json` exercises most of the plan format (console, memory, current, captures with UART/I²C decode, a
-button-to-echo latency check). `sim_fw/demo.json` is not real firmware: it describes the behaviour of a
-**simulated** NUCLEO-F411RE (`"format": "sim"`), which runs on Epitaxy's simulated station when one is online
-(check `list_boards`). Use it to try the API
-and see what results look like before you point a plan at your own build.
+[`plan.json`](plan.json) uses most of the plan format in one place: console, memory, current, captures with UART/I²C decode,
+and a button-to-echo latency check. Read it next to [`docs/testplan.md`](../../docs/testplan.md).
 
-```bash
-python ../python/run_plan.py plan.json sim_fw/demo.json
-```
+It targets a **simulated** NUCLEO-F411RE (`"format": "sim"`; `sim_fw/demo.json` describes its behaviour), and epitaxy.dev has no
+simulated station online, so it validates but cannot run there. To run something on a real board, start with
+[`../smart-lamp`](../smart-lamp).

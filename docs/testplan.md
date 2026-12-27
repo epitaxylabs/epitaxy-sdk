@@ -176,8 +176,9 @@ early once every expectation has passed:
 - `count` defaults to "at least once"; `{"max": 0}` means "never" (for example
   `{"event": "join", "count": {"max": 0}}` with a deliberately wrong password). An "at most" expectation
   watches the whole window.
-- The window starts when the network last came up (`since: "ap_up"`, the default), so a join during boot
-  counts. Use `since: "step"` to look only at what happens during this step.
+- The window starts when the network is up and the DUT has last (re)started (`since: "boot"`, the default), so a
+  join during boot counts, and neither the flashing time nor what the previous firmware did does. `since: "ap_up"`
+  counts from when the network last came up, across resets; `since: "step"` looks only at this step.
 - Reconnect tests: `{"type": "wifi", "ap": "off", "duration_ms": 2000}` takes the network down; a later
   `{"type": "wifi", "since": "step", "expect": [{"event": "join", "within_ms": 10000}]}` brings it back and
   checks that the firmware rejoined.

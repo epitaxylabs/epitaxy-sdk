@@ -1,0 +1,127 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "lamp: over-temperature protection",
+  "description": "The test rig plays the temperature sensor and reports 80 C: the lamp must dim itself to 5 %.",
+  "target": {
+    "board": "ESP32-S3-DevKitC-1",
+    "mcu": "ESP32-S3"
+  },
+  "images": {
+    "app": {
+      "file": "build/merged.bin",
+      "format": "bin",
+      "load_address": 0
+    }
+  },
+  "power": {
+    "vdd": 3.3,
+    "source": "usb"
+  },
+  "signals": {
+    "LAMP": "GPIO4",
+    "SDA": "GPIO8",
+    "SCL": "GPIO9"
+  },
+  "timeout_s": 90,
+  "steps": [
+    {
+      "type": "flash"
+    },
+    {
+      "type": "console",
+      "id": "boots",
+      "pattern": "lamp ready",
+      "within_ms": 5000
+    },
+    {
+      "type": "capture",
+      "id": "25 % while cool",
+      "signals": [
+        "LAMP"
+      ],
+      "duration_ms": 100,
+      "checks": [
+        {
+          "kind": "frequency",
+          "signal": "LAMP",
+          "expect": {
+            "value": 1000,
+            "tol_pct": 1
+          }
+        },
+        {
+          "kind": "duty",
+          "signal": "LAMP",
+          "expect": {
+            "value": 25,
+            "tol": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "type": "emulate",
+      "id": "sensor at 80 C",
+      "device": {
+        "kind": "i2c_target",
+        "scl": "SCL",
+        "sda": "SDA",
+        "addr": 72,
+        "registers": {
+          "0x00": "50 00"
+        }
+      },
+      "steps": [
+        {
+          "type": "console",
+          "id": "reads the sensor",
+          "pattern": "temp: \\d+\\.\\d C",
+          "within_ms": 3000,
+          "from_reset": false
+        },
+        {
+          "type": "wait",
+          "ms": 1500
+        },
+        {
+          "type": "capture",
+          "id": "dimmed to 5 %",
+          "signals": [
+            "LAMP"
+          ],
+          "duration_ms": 100,
+          "checks": [
+            {
+              "kind": "frequency",
+              "signal": "LAMP",
+              "expect": {
+                "value": 1000,
+                "tol_pct": 1
+              }
+            },
+            {
+              "kind": "duty",
+              "signal": "LAMP",
+              "expect": {
+                "value": 5,
+                "tol": 1.5
+              }
+            }
+          ]
+        }
+      ],
+      "expect_i2c": [
+        {
+          "addr": 72,
+          "rw": "write",
+          "data": "00"
+        },
+        {
+          "addr": 72,
+          "rw": "read",
+          "data": "50 00"
+        }
+      ]
+    }
+  ]
+}

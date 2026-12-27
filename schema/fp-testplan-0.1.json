@@ -2950,9 +2950,10 @@
           "type": "number"
         },
         "since": {
-          "default": "ap_up",
-          "description": "Window start for expectations: when the network last came up (default) or when this step starts",
+          "default": "boot",
+          "description": "Window start for expectations: when both the network was up and the DUT had last (re)started (default; flashing time does not count), when the network last came up, or when this step starts",
           "enum": [
+            "boot",
             "ap_up",
             "step"
           ],

@@ -14,6 +14,9 @@ import httpx
 DEFAULT_URL = "https://epitaxy.dev"
 INLINE_LIMIT = 3_000_000          # bytes; larger firmware goes through a presigned upload URL
 SERVER_WAIT_S = 50                # the server holds a wait call at most this long
+RETRY_DELAYS_S = (0.5, 2, 5)      # after a network error or a busy server, for calls that only read
+READ_ONLY = frozenset({"list_boards", "get_plan_guide", "validate_plan", "wait_for_result", "get_result", "list_jobs",
+                       "get_waveform", "get_artifact", "get_artifact_url"})
 
 FileSource = Union[str, os.PathLike, bytes]
 
@@ -32,7 +35,7 @@ class Job:
     # common fields
     id = property(lambda self: self.raw.get("job_id"))
     state = property(lambda self: self.raw.get("state"))            # queued | running | done | cancelled
-    verdict = property(lambda self: self.raw.get("verdict"))        # pass | fail | error | None (not finished)
+    verdict = property(lambda self: self.raw.get("verdict"))        # pass | fail | error (also when cancelled) | None (not finished)
     summary = property(lambda self: self.raw.get("summary", ""))
     problems = property(lambda self: self.raw.get("problems", []))
     artifacts = property(lambda self: self.raw.get("artifacts", []))
@@ -60,12 +63,21 @@ class Job:
         return self
 
     def cancel(self) -> "Job":
+        """Cancel a queued job, or ask the station to stop a running one: it stops after the current step, so
+        `state` can still be "running" here; `wait()` returns once it is "cancelled"."""
         self.raw = self._c.call("cancel_job", job_id=self.id)
         return self
 
     def text(self, name: str) -> str:
         """A text artifact (console_N.txt, flash_N.log, emulator_N.log, result.json); last 20 kB if long."""
         return self._c.call("get_artifact", job_id=self.id, name=name)["text"]
+
+    def waveform(self, step: int | None = None, signals: list[str] | None = None, start_us: float = 0,
+                 duration_us: float | None = None, max_edges: int = 64) -> dict:
+        """What a capture or scope step recorded: edges, high time, frequency and an ASCII trace per signal.
+        `step` is the step's index (default: the first capture or scope step)."""
+        return self._c.call("get_waveform", job_id=self.id, step=step, signals=signals, start_us=start_us,
+                            duration_us=duration_us, max_edges=max_edges)
 
     def download(self, name: str, dest: str | os.PathLike = ".") -> Path:
         """Download any artifact (including binary captures) into `dest` (a directory or a file path)."""
@@ -105,11 +117,11 @@ class Epitaxy:
 
     # ------------------------------------------------------------------ raw tool call
     def call(self, tool: str, **arguments: Any) -> Any:
-        """Call one API tool by name and return its result (dict or list). Raises EpitaxyError on errors."""
+        """Call one API tool by name and return its result (dict or list). Raises EpitaxyError on errors.
+        Calls that only read are repeated after a network error; submitting never is, so nothing runs twice."""
         body = {"jsonrpc": "2.0", "id": next(self._ids), "method": "tools/call",
                 "params": {"name": tool, "arguments": {k: v for k, v in arguments.items() if v is not None}}}
-        r = self._http.post(self.base_url + "/mcp", json=body, headers={
-            "Authorization": f"Bearer {self.api_key}", "Accept": "application/json, text/event-stream"})
+        r = self._post(body, RETRY_DELAYS_S if tool in READ_ONLY else ())
         if r.status_code == 401:
             raise EpitaxyError("invalid or revoked API key")
         if r.status_code >= 400:
@@ -132,6 +144,19 @@ class Epitaxy:
         if isinstance(out, dict) and "error" in out and len(out) <= 2:
             raise EpitaxyError(out["error"])
         return out
+
+    def _post(self, body: dict, delays) -> httpx.Response:
+        for delay in (*delays, None):
+            try:
+                r = self._http.post(self.base_url + "/mcp", json=body, headers={
+                    "Authorization": f"Bearer {self.api_key}", "Accept": "application/json, text/event-stream"})
+                if delay is None or r.status_code not in (429, 502, 503, 504):
+                    return r
+            except httpx.TransportError as e:
+                if delay is None:
+                    raise EpitaxyError(f"cannot reach {self.base_url}: {e or type(e).__name__}") from e
+            time.sleep(delay)
+        raise AssertionError("unreachable")
 
     # ------------------------------------------------------------------ API
     def boards(self) -> dict:

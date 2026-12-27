@@ -64,7 +64,9 @@ static void wifi_loop(uint32_t n) {  // called at 10 Hz
     IPAddress gw = WiFi.gatewayIP();
     Serial.printf("wifi ip %s gw %s rssi %d ch %d\r\n", WiFi.localIP().toString().c_str(), gw.toString().c_str(),
                   WiFi.RSSI(), WiFi.channel());
-    configTime(0, 0, gw.toString().c_str(), "pool.ntp.org");  // the gateway may not serve time
+    static String ntp_server;  // kept: configTime stores the pointer, it does not copy the name
+    ntp_server = gw.toString();
+    configTime(0, 0, ntp_server.c_str(), "pool.ntp.org");  // the gateway may not serve time
     mqtt.setServer(gw, 1883);
   }
   if (!up) return;

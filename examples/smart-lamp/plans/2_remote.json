@@ -1,0 +1,89 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "lamp: serial remote",
+  "description": "The test rig plays the remote control on the UART.",
+  "target": {
+    "board": "ESP32-S3-DevKitC-1",
+    "mcu": "ESP32-S3"
+  },
+  "images": {
+    "app": {
+      "file": "build/merged.bin",
+      "format": "bin",
+      "load_address": 0
+    }
+  },
+  "power": {
+    "vdd": 3.3,
+    "source": "usb"
+  },
+  "signals": {
+    "LAMP": "GPIO4",
+    "TX": "GPIO17",
+    "RX": "GPIO18"
+  },
+  "timeout_s": 90,
+  "steps": [
+    {
+      "type": "flash"
+    },
+    {
+      "type": "console",
+      "id": "boots",
+      "pattern": "lamp ready",
+      "within_ms": 5000
+    },
+    {
+      "type": "emulate",
+      "id": "remote sets 40 %",
+      "device": {
+        "kind": "uart_peer",
+        "listen": "TX",
+        "talk": "RX",
+        "baud": 115200,
+        "replies": [
+          {
+            "match": "READY\r\n",
+            "reply": "SET 40\r\n"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "type": "console",
+          "id": "command accepted",
+          "pattern": "remote: level 40",
+          "within_ms": 2500,
+          "from_reset": false
+        }
+      ],
+      "expect_received_text": "OK 40"
+    },
+    {
+      "type": "capture",
+      "id": "40 % set by the remote",
+      "signals": [
+        "LAMP"
+      ],
+      "duration_ms": 100,
+      "checks": [
+        {
+          "kind": "frequency",
+          "signal": "LAMP",
+          "expect": {
+            "value": 1000,
+            "tol_pct": 1
+          }
+        },
+        {
+          "kind": "duty",
+          "signal": "LAMP",
+          "expect": {
+            "value": 40,
+            "tol": 1.5
+          }
+        }
+      ]
+    }
+  ]
+}

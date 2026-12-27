@@ -4,6 +4,14 @@ export declare class EpitaxyError extends Error {
 }
 export type Verdict = "pass" | "fail" | "error";
 export type JobState = "queued" | "running" | "done" | "cancelled";
+export interface WaveformOptions {
+    /** Step index (default: the first capture or scope step). */
+    step?: number;
+    signals?: string[];
+    startUs?: number;
+    durationUs?: number;
+    maxEdges?: number;
+}
 export interface JobView {
     job_id: string;
     state: JobState;
@@ -58,9 +66,13 @@ export declare class Job {
     get passed(): boolean;
     refresh(detail?: boolean): Promise<this>;
     wait(timeoutS?: number): Promise<this>;
+    /** Cancel a queued job, or ask the station to stop a running one: it stops after the current step, so `state` can
+     *  still be "running" here; `wait()` returns once it is "cancelled". */
     cancel(): Promise<this>;
     /** A text artifact (console_N.txt, flash_N.log, emulator_N.log, result.json); last 20 kB if long. */
     text(name: string): Promise<string>;
+    /** What a capture or scope step recorded: edges, high time, frequency and an ASCII trace per signal. */
+    waveform(o?: WaveformOptions): Promise<any>;
     /** Any artifact, including binary captures, as bytes. */
     bytes(name: string): Promise<Uint8Array>;
 }
@@ -70,7 +82,9 @@ export declare class Epitaxy {
     private apiKey;
     private ids;
     constructor(opts?: EpitaxyOptions);
-    /** Call one API tool by name. Throws EpitaxyError on errors. */
+    private post;
+    /** Call one API tool by name. Throws EpitaxyError on errors.
+     *  Calls that only read are repeated after a network error; submitting never is, so nothing runs twice. */
     call<T = any>(tool: string, args?: Record<string, unknown>): Promise<T>;
     /** Stations, boards, wired/capturable pins and rig capabilities. */
     boards(): Promise<any>;

@@ -3,15 +3,17 @@
     pip install "git+https://github.com/epitaxylabs/epitaxy-sdk#subdirectory=python"
     export EPITAXY_API_KEY=fpu_...
     python run_plan.py ../plans/blinky.json build/merged.bin       # the plan's image file -> your local build
-    python run_plan.py ../try-it/plan.json ../try-it/sim_fw/demo.json   # try it now on the simulated station
+
+A complete project (firmware, plans, runner): ../smart-lamp
 """
 import json
 import sys
 
 from epitaxy import Epitaxy
 
+sys.stdout.reconfigure(errors="replace")                    # boot noise on the console is not always printable
 plan_path, firmware = sys.argv[1], sys.argv[2]
-plan = json.load(open(plan_path))
+plan = json.load(open(plan_path, encoding="utf-8"))
 image_name = next(iter(plan["images"].values()))["file"]     # the name the plan expects for the firmware
 
 with Epitaxy() as ep:
