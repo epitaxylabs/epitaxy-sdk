@@ -37,6 +37,7 @@ with `ep.validate(plan)` (Python / TypeScript) or the `validate_plan` MCP tool.
 | `memory` | Read a variable through the debug probe | `symbol` or `address`, `ctype`, `expect` and/or `changes` |
 | `current` | MCU (`idd`) or whole-board (`vbus`) current | `duration_ms`, `avg_ma`, `peak_ma` |
 | `drive` | Drive a DUT **input** high/low (or release it) | `signal`, `level`, `pulse_ms` |
+| `connect` | Join DUT pins with a jumper, e.g. TX to RX for a loopback | `signals`, `state` |
 | `capture` | Record signals with the logic analyzer, run `during` actions, evaluate `checks` | `signals` (≤ 16), `duration_ms`, `during`, `checks` |
 | `emulate` | Act as a peripheral for the DUT (T8) while nested `steps` run, then check what it saw | `device`, `steps`, `expect_i2c` / `expect_received_text` |
 | `generate` | Signal generator output on an analog output pin (e.g. into a DUT ADC input) | `signal`, `waveform`, `hz`, `vpp`, `offset_v`, `duty_pct`, `state` |
@@ -56,6 +57,21 @@ waveform played into a DUT input with ~7 ns timing:
 - After a finite pattern the pin holds the last level.
 - Patterns with the same `at_ms` start on the same clock.
 - The pin is contention-checked for both levels first.
+
+## Joining pins (`connect`)
+
+The rig can join DUT pins with a jumper, so firmware can receive what it sends:
+
+```json
+{"type": "connect", "signals": ["MOSI", "MISO"]}
+{"type": "connect", "signals": ["MOSI", "MISO"], "state": "off"}
+```
+
+- Put it after the step that shows the firmware is running (`console`). The station checks that at most one of the pins is an
+  output and refuses to join two outputs.
+- A jumper stays through later steps until it is switched off, or until a `flash` or `power` step removes it.
+- `list_boards` shows how many jumpers the rig has (`rig.jumpers`). They have about 100 ohms: good for a few MHz.
+- CAN / TWAI without a transceiver: join TX and RX and use the controller's self-test (no-acknowledge) mode.
 
 ## Emulating a peripheral (T8)
 
@@ -93,6 +109,16 @@ device is live. Afterwards the station checks what the emulator saw.
 | `uart` | decode TX line; `contains_text`, `contains_hex`, `pattern` | — |
 | `spi` | decode with `sck`, `mosi`, `miso`, `cs`, `mode`; `expect` = transfers in order (one per CS frame) | hex |
 | `i2c` | decode `scl`/`sda`; `expect` = transactions `{addr, rw, data, ack}` in order | hex |
+| `can` | decode CAN / TWAI on a controller's TX or RX; `bitrate`, `expect` = frames `{id, extended, data, rtr, ack}` in order | hex |
+| `i2s` | decode `bclk`/`ws`/`data`; `bits`, `sample_rate`, and per channel (`left`, `right`) `tone_hz` and `peak_pct` | Hz, % of full scale |
+| `ir` | decode NEC remote-control frames, with or without carrier; `expect` = `{address, command}` in order, `carrier_hz`, `idle` | — |
+| `lcd` | decode a display bus: SPI (`sck`, `mosi`) or 8-bit parallel (`wr`, `data` = D0..D7), with `dc` and `cs`; `expect` = commands `{cmd, data}` in order, `pixels` = `{x, y, rgb}` | — |
+
+`spi` and `lcd` ignore spikes on the clock, chip-select and D/C lines (shorter than 60 ns and than half a clock pulse): they are
+crosstalk in the wiring. The result says how many there were.
+
+Numbers in JSON are decimal: CAN id 0x123 is 291, display command 0x2C is 44. An `lcd` check also draws what the display would
+show, as the artifact `display_N.png` (RGB565 pixels, after the usual 0x2A / 0x2B / 0x2C commands).
 
 Numeric expectations: `{"min": a, "max": b}`, or `{"value": v, "tol": t}` / `{"value": v, "tol_pct": p}`.
 
