@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Epitaxy, EpitaxyError } from "../dist/index.js";
 
@@ -33,4 +34,15 @@ test("waveform arguments", async () => {
   const [ep, seen] = api(DONE, { signals: {} });
   await (await ep.job("j")).waveform({ step: 3, signals: ["LED"] });
   assert.deepEqual(seen[1], { name: "get_waveform", arguments: { job_id: "j", step: 3, signals: ["LED"] } });
+});
+
+test("the client says who it is", async () => {
+  let agent;
+  const fetch = async (_url, init) => {
+    agent = new Headers(init.headers).get("user-agent");
+    return Response.json({ jsonrpc: "2.0", id: 1, result: { structuredContent: {} } });
+  };
+  await new Epitaxy({ apiKey: "k", baseUrl: "http://test", fetch }).boards();
+  const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+  assert.equal(agent, `epitaxy-js/${version}`);
 });

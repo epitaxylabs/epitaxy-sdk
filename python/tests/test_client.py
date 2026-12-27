@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import httpx
@@ -80,3 +81,17 @@ def test_waveform_and_cancel(api):
 def test_example_plans_match_the_schema(path):
     schema = json.loads((ROOT / "schema" / "fp-testplan-0.1.json").read_text("utf-8"))
     jsonschema.validate(json.loads(path.read_text("utf-8")), schema)
+
+
+def test_the_client_says_who_it_is():
+    seen = []
+
+    def handler(req):
+        seen.append(req.headers["user-agent"])
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": {"structuredContent": {}}})
+
+    ep = Epitaxy(api_key="k", base_url="http://test")
+    ep._http = httpx.Client(transport=httpx.MockTransport(handler))
+    ep.boards()
+    version = re.search(r'^version = "(.+)"', (ROOT / "python" / "pyproject.toml").read_text("utf-8"), re.M)[1]
+    assert seen == [f"epitaxy-python/{version}"]

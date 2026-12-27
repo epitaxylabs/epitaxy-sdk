@@ -125,6 +125,9 @@ export class Job {
   }
 }
 
+/** Version of this package; sent to the service as "epitaxy-js/<version>". */
+export const VERSION = "0.2.1";
+
 export class Epitaxy {
   readonly baseUrl: string;
   /** @internal */ readonly fetchImpl: typeof fetch;
@@ -146,7 +149,7 @@ export class Epitaxy {
         const r = await this.fetchImpl(this.baseUrl + "/mcp", {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream",
-                     Authorization: `Bearer ${this.apiKey}` },
+                     Authorization: `Bearer ${this.apiKey}`, "User-Agent": `epitaxy-js/${VERSION}` },
           body, signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
         });
         if (last || ![429, 502, 503, 504].includes(r.status)) return r;
