@@ -11,6 +11,8 @@ from typing import Any, Mapping, Union
 
 import httpx
 
+from . import __version__
+
 DEFAULT_URL = "https://epitaxy.dev"
 INLINE_LIMIT = 3_000_000          # bytes; larger firmware goes through a presigned upload URL
 SERVER_WAIT_S = 50                # the server holds a wait call at most this long
@@ -149,7 +151,8 @@ class Epitaxy:
         for delay in (*delays, None):
             try:
                 r = self._http.post(self.base_url + "/mcp", json=body, headers={
-                    "Authorization": f"Bearer {self.api_key}", "Accept": "application/json, text/event-stream"})
+                    "Authorization": f"Bearer {self.api_key}", "Accept": "application/json, text/event-stream",
+                    "User-Agent": f"epitaxy-python/{__version__}"})
                 if delay is None or r.status_code not in (429, 502, 503, 504):
                     return r
             except httpx.TransportError as e:

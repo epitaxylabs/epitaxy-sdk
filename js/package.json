@@ -1,6 +1,6 @@
 {
   "name": "@epitaxy/client",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Run firmware tests on real MCU dev boards (epitaxy.dev)",
   "type": "module",
   "main": "dist/index.js",
