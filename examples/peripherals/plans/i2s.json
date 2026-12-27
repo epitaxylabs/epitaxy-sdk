@@ -1,0 +1,53 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "I2S: play and record stereo audio",
+  "description": "The station measures the tones on the bus; DOUT and DIN are joined, so the firmware records what it plays.",
+  "target": {"board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3"},
+  "images": {
+    "app": {"file": "build/merged.bin", "format": "bin", "load_address": 0}
+  },
+  "power": {"vdd": 3.3, "source": "usb"},
+  "signals": {"BCLK": "GPIO5", "WS": "GPIO6", "DOUT": "GPIO4", "DIN": "GPIO7"},
+  "timeout_s": 120,
+  "steps": [
+    {"type": "flash"},
+    {"type": "console", "id": "boots", "pattern": "i2s ready", "within_ms": 5000},
+    {
+      "type": "capture",
+      "id": "playback",
+      "signals": ["BCLK", "WS", "DOUT"],
+      "duration_ms": 100,
+      "samplerate_hz": 20000000,
+      "checks": [
+        {
+          "kind": "i2s",
+          "bclk": "BCLK",
+          "ws": "WS",
+          "data": "DOUT",
+          "bits": 16,
+          "sample_rate": {"value": 16000, "tol_pct": 0.5},
+          "left": {
+            "tone_hz": {"value": 1000, "tol": 5},
+            "peak_pct": {"value": 50, "tol": 2}
+          },
+          "right": {
+            "tone_hz": {"value": 500, "tol": 5},
+            "peak_pct": {"value": 25, "tol": 2}
+          }
+        }
+      ]
+    },
+    {
+      "type": "connect",
+      "signals": ["DOUT", "DIN"]
+    },
+    {"type": "wait", "ms": 1200},
+    {
+      "type": "console",
+      "id": "recording",
+      "pattern": "i2s recorded left (99\\d|100\\d) Hz peak (49|50) %, right (49\\d|50\\d) Hz peak (24|25) %",
+      "within_ms": 3000,
+      "from_reset": false
+    }
+  ]
+}

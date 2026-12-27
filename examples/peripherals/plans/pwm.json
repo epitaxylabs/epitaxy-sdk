@@ -1,0 +1,84 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "PWM: servo, fan and motor half-bridge",
+  "description": "Frequencies, duty cycles, and the dead time that keeps a motor bridge from shorting.",
+  "target": {"board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3"},
+  "images": {
+    "app": {"file": "build/merged.bin", "format": "bin", "load_address": 0}
+  },
+  "power": {"vdd": 3.3, "source": "usb"},
+  "signals": {"SERVO": "GPIO4", "FAN": "GPIO5", "BRIDGE_HI": "GPIO6", "BRIDGE_LO": "GPIO7"},
+  "timeout_s": 120,
+  "steps": [
+    {"type": "flash"},
+    {"type": "console", "id": "boots", "pattern": "pwm ready", "within_ms": 5000},
+    {
+      "type": "capture",
+      "id": "servo",
+      "signals": ["SERVO"],
+      "duration_ms": 200,
+      "checks": [
+        {
+          "kind": "frequency",
+          "signal": "SERVO",
+          "expect": {"value": 50, "tol_pct": 1}
+        },
+        {
+          "kind": "pulse_width",
+          "signal": "SERVO",
+          "expect": {"value": 1500, "tol": 5}
+        }
+      ]
+    },
+    {
+      "type": "capture",
+      "id": "fan",
+      "signals": ["FAN"],
+      "duration_ms": 20,
+      "samplerate_hz": 50000000,
+      "checks": [
+        {
+          "kind": "frequency",
+          "signal": "FAN",
+          "expect": {"value": 25000, "tol_pct": 1}
+        },
+        {
+          "kind": "duty",
+          "signal": "FAN",
+          "expect": {"value": 40, "tol": 1}
+        }
+      ]
+    },
+    {
+      "type": "capture",
+      "id": "half-bridge",
+      "signals": ["BRIDGE_HI", "BRIDGE_LO"],
+      "duration_ms": 5,
+      "samplerate_hz": 100000000,
+      "checks": [
+        {
+          "kind": "frequency",
+          "signal": "BRIDGE_HI",
+          "expect": {"value": 20000, "tol_pct": 1}
+        },
+        {
+          "kind": "frequency",
+          "signal": "BRIDGE_LO",
+          "expect": {"value": 20000, "tol_pct": 1}
+        },
+        {
+          "kind": "latency",
+          "start": {"signal": "BRIDGE_HI", "edge": "falling"},
+          "end": {"signal": "BRIDGE_LO", "edge": "rising"},
+          "expect": {"value": 1.0, "tol": 0.1}
+        },
+        {
+          "kind": "latency",
+          "start": {"signal": "BRIDGE_LO", "edge": "falling"},
+          "end": {"signal": "BRIDGE_HI", "edge": "rising"},
+          "expect": {"value": 1.0, "tol": 0.1}
+        }
+      ]
+    }
+  ]
+}

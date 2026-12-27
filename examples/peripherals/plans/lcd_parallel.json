@@ -1,0 +1,87 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "Parallel display: commands and picture",
+  "description": "The same picture over an 8-bit parallel bus.",
+  "target": {"board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3"},
+  "images": {
+    "app": {"file": "build/merged.bin", "format": "bin", "load_address": 0}
+  },
+  "power": {"vdd": 3.3, "source": "usb"},
+  "signals": {
+    "D0": "GPIO4",
+    "D1": "GPIO5",
+    "D2": "GPIO6",
+    "D3": "GPIO7",
+    "D4": "GPIO15",
+    "D5": "GPIO16",
+    "D6": "GPIO17",
+    "D7": "GPIO18",
+    "WR": "GPIO12",
+    "DC": "GPIO9",
+    "CS": "GPIO10",
+    "RESET": "GPIO8"
+  },
+  "timeout_s": 120,
+  "steps": [
+    {"type": "flash"},
+    {"type": "console", "id": "boots", "pattern": "lcd ready", "within_ms": 5000},
+    {
+      "type": "capture",
+      "id": "one picture",
+      "signals": [
+        "D0",
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "WR",
+        "DC",
+        "CS",
+        "RESET"
+      ],
+      "duration_ms": 10,
+      "samplerate_hz": 100000000,
+      "trigger": {"signal": "RESET", "edge": "falling", "position_pct": 1, "timeout_ms": 2000},
+      "checks": [
+        {
+          "kind": "lcd",
+          "wr": "WR",
+          "data": [
+            "D0",
+            "D1",
+            "D2",
+            "D3",
+            "D4",
+            "D5",
+            "D6",
+            "D7"
+          ],
+          "dc": "DC",
+          "cs": "CS",
+          "expect": [
+            {"cmd": 17},
+            {"cmd": 58, "data": "55"},
+            {"cmd": 41},
+            {"cmd": 42, "data": "00 14 00 53"},
+            {"cmd": 43, "data": "00 1e 00 4d"},
+            {"cmd": 44}
+          ],
+          "pixels": [
+            {"x": 22, "y": 33, "rgb": "ff0000"},
+            {"x": 33, "y": 33, "rgb": "ffff00"},
+            {"x": 44, "y": 33, "rgb": "00ff00"},
+            {"x": 54, "y": 33, "rgb": "00ffff"},
+            {"x": 65, "y": 33, "rgb": "0000ff"},
+            {"x": 77, "y": 33, "rgb": "ff00ff"},
+            {"x": 20, "y": 30, "rgb": "ffffff"},
+            {"x": 83, "y": 77, "rgb": "ffffff"},
+            {"x": 55, "y": 60, "rgb": "202020"}
+          ]
+        }
+      ]
+    }
+  ]
+}

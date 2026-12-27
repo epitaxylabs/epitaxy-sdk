@@ -1,0 +1,45 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "TWAI (CAN): standard and extended frames",
+  "description": "TX and RX are joined and the controller tests itself, so no transceiver is needed.",
+  "target": {"board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3"},
+  "images": {
+    "app": {"file": "build/merged.bin", "format": "bin", "load_address": 0}
+  },
+  "power": {"vdd": 3.3, "source": "usb"},
+  "signals": {"TX": "GPIO17", "RX": "GPIO18"},
+  "timeout_s": 120,
+  "steps": [
+    {"type": "flash"},
+    {"type": "console", "id": "boots", "pattern": "twai ready", "within_ms": 5000},
+    {
+      "type": "connect",
+      "signals": ["TX", "RX"]
+    },
+    {
+      "type": "console",
+      "id": "received = sent",
+      "pattern": "twai received [1-9]\\d+ good frames in a row",
+      "within_ms": 5000,
+      "from_reset": false
+    },
+    {
+      "type": "capture",
+      "id": "on the wire",
+      "signals": ["TX"],
+      "duration_ms": 200,
+      "samplerate_hz": 10000000,
+      "checks": [
+        {
+          "kind": "can",
+          "signal": "TX",
+          "bitrate": 500000,
+          "expect": [
+            {"id": 291, "data": "02 01 0d"},
+            {"id": 417001744, "extended": true, "data": "00 00 00 00 00 00 00 00"}
+          ]
+        }
+      ]
+    }
+  ]
+}

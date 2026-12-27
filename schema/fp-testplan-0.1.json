@@ -32,6 +32,37 @@
       "title": "AnalogCheck",
       "type": "object"
     },
+    "AudioChannel": {
+      "additionalProperties": false,
+      "properties": {
+        "tone_hz": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Strongest tone"
+        },
+        "peak_pct": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Peak level, percent of full scale"
+        }
+      },
+      "title": "AudioChannel",
+      "type": "object"
+    },
     "BleOp": {
       "additionalProperties": false,
       "description": "One GATT operation after connecting.  read: check the value; write: send value_hex or value_text;\nnotify: subscribe for duration_ms and check what arrives; services: check the GATT table.",
@@ -386,6 +417,102 @@
       "title": "BleValue",
       "type": "object"
     },
+    "CanCheck": {
+      "additionalProperties": false,
+      "description": "CAN / TWAI frames on a controller's TX or RX line (logic level, before or after the transceiver).",
+      "properties": {
+        "kind": {
+          "const": "can",
+          "title": "Kind",
+          "type": "string"
+        },
+        "signal": {
+          "title": "Signal",
+          "type": "string"
+        },
+        "bitrate": {
+          "exclusiveMinimum": 0,
+          "maximum": 1000000,
+          "title": "Bitrate",
+          "type": "integer"
+        },
+        "expect": {
+          "description": "Frames that must appear in order",
+          "items": {
+            "$ref": "#/$defs/CanFrameExpect"
+          },
+          "minItems": 1,
+          "title": "Expect",
+          "type": "array"
+        },
+        "allow_errors": {
+          "default": false,
+          "description": "Pass even if other frames had CRC or stuffing errors",
+          "title": "Allow Errors",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "signal",
+        "bitrate",
+        "expect"
+      ],
+      "title": "CanCheck",
+      "type": "object"
+    },
+    "CanFrameExpect": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "maximum": 536870911,
+          "minimum": 0,
+          "title": "Id",
+          "type": "integer"
+        },
+        "extended": {
+          "default": false,
+          "title": "Extended",
+          "type": "boolean"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hex bytes; leave out to accept any data",
+          "title": "Data"
+        },
+        "rtr": {
+          "default": false,
+          "title": "Rtr",
+          "type": "boolean"
+        },
+        "ack": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Expect the frame to be acknowledged (or not); leave out to accept both",
+          "title": "Ack"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "CanFrameExpect",
+      "type": "object"
+    },
     "CaptureStep": {
       "additionalProperties": false,
       "description": "T4-T7: record signals with the logic analyzer, run `during` actions, then evaluate `checks`.",
@@ -493,11 +620,15 @@
           "items": {
             "discriminator": {
               "mapping": {
+                "can": "#/$defs/CanCheck",
                 "duty": "#/$defs/DutyCheck",
                 "edge_count": "#/$defs/EdgeCountCheck",
                 "frequency": "#/$defs/FrequencyCheck",
                 "i2c": "#/$defs/I2cCheck",
+                "i2s": "#/$defs/I2sCheck",
+                "ir": "#/$defs/IrCheck",
                 "latency": "#/$defs/LatencyCheck",
+                "lcd": "#/$defs/LcdCheck",
                 "level": "#/$defs/LevelCheck",
                 "pulse_width": "#/$defs/PulseWidthCheck",
                 "spi": "#/$defs/SpiCheck",
@@ -532,6 +663,18 @@
               },
               {
                 "$ref": "#/$defs/I2cCheck"
+              },
+              {
+                "$ref": "#/$defs/CanCheck"
+              },
+              {
+                "$ref": "#/$defs/I2sCheck"
+              },
+              {
+                "$ref": "#/$defs/IrCheck"
+              },
+              {
+                "$ref": "#/$defs/LcdCheck"
               }
             ]
           },
@@ -547,6 +690,60 @@
         "checks"
       ],
       "title": "CaptureStep",
+      "type": "object"
+    },
+    "ConnectStep": {
+      "additionalProperties": false,
+      "description": "Join DUT pins with a jumper through the rig's switch matrix, e.g. TX to RX for a loopback test.  Stays until a\nconnect step with state \"off\", the next flash or power step, or the end of the job.  The station first checks that at\nmost one of the pins is an output.  About 100 ohms: fine for signals up to a few MHz, not for power.",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional name, shown in results",
+          "title": "Id"
+        },
+        "continue_on_fail": {
+          "default": false,
+          "description": "Keep running later steps if this one fails",
+          "title": "Continue On Fail",
+          "type": "boolean"
+        },
+        "type": {
+          "const": "connect",
+          "title": "Type",
+          "type": "string"
+        },
+        "signals": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 8,
+          "minItems": 2,
+          "title": "Signals",
+          "type": "array"
+        },
+        "state": {
+          "default": "on",
+          "enum": [
+            "on",
+            "off"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "signals"
+      ],
+      "title": "ConnectStep",
       "type": "object"
     },
     "ConsoleStep": {
@@ -1331,6 +1528,91 @@
       "title": "I2cTransaction",
       "type": "object"
     },
+    "I2sCheck": {
+      "additionalProperties": false,
+      "description": "I2S audio: sample rate, and the tone and level in each channel.",
+      "properties": {
+        "kind": {
+          "const": "i2s",
+          "title": "Kind",
+          "type": "string"
+        },
+        "bclk": {
+          "title": "Bclk",
+          "type": "string"
+        },
+        "ws": {
+          "title": "Ws",
+          "type": "string"
+        },
+        "data": {
+          "title": "Data",
+          "type": "string"
+        },
+        "bits": {
+          "default": 16,
+          "enum": [
+            8,
+            16,
+            24,
+            32
+          ],
+          "title": "Bits",
+          "type": "integer"
+        },
+        "format": {
+          "default": "philips",
+          "enum": [
+            "philips",
+            "left_justified"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "sample_rate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hz"
+        },
+        "left": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AudioChannel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "right": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AudioChannel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind",
+        "bclk",
+        "ws",
+        "data"
+      ],
+      "title": "I2sCheck",
+      "type": "object"
+    },
     "Image": {
       "additionalProperties": false,
       "properties": {
@@ -1401,6 +1683,88 @@
       "title": "Image",
       "type": "object"
     },
+    "IrCheck": {
+      "additionalProperties": false,
+      "description": "Infrared remote control frames (NEC protocol), with or without the carrier.",
+      "properties": {
+        "kind": {
+          "const": "ir",
+          "title": "Kind",
+          "type": "string"
+        },
+        "signal": {
+          "title": "Signal",
+          "type": "string"
+        },
+        "protocol": {
+          "const": "nec",
+          "default": "nec",
+          "title": "Protocol",
+          "type": "string"
+        },
+        "idle": {
+          "default": "low",
+          "description": "Line level between frames: low at an IR LED, high at a receiver's output",
+          "enum": [
+            "high",
+            "low"
+          ],
+          "title": "Idle",
+          "type": "string"
+        },
+        "carrier_hz": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Range"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Carrier frequency, e.g. 38000 +- 5 %"
+        },
+        "expect": {
+          "description": "Frames that must appear in order",
+          "items": {
+            "$ref": "#/$defs/IrFrame"
+          },
+          "minItems": 1,
+          "title": "Expect",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "signal",
+        "expect"
+      ],
+      "title": "IrCheck",
+      "type": "object"
+    },
+    "IrFrame": {
+      "additionalProperties": false,
+      "properties": {
+        "address": {
+          "maximum": 65535,
+          "minimum": 0,
+          "title": "Address",
+          "type": "integer"
+        },
+        "command": {
+          "maximum": 255,
+          "minimum": 0,
+          "title": "Command",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "address",
+        "command"
+      ],
+      "title": "IrFrame",
+      "type": "object"
+    },
     "LatencyCheck": {
       "additionalProperties": false,
       "description": "T7: time from the first `start` edge to the first `end` edge after it.",
@@ -1428,6 +1792,166 @@
         "expect"
       ],
       "title": "LatencyCheck",
+      "type": "object"
+    },
+    "LcdCheck": {
+      "additionalProperties": false,
+      "description": "Display bus with the usual command set (ST7789, ILI9341, GC9A01 ...): 4-wire SPI (sck, mosi) or 8-bit parallel\n(wr, data = D0..D7).  The station also draws what the display would show: artifact display_N.png.",
+      "properties": {
+        "kind": {
+          "const": "lcd",
+          "title": "Kind",
+          "type": "string"
+        },
+        "dc": {
+          "title": "Dc",
+          "type": "string"
+        },
+        "cs": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cs"
+        },
+        "sck": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sck"
+        },
+        "mosi": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mosi"
+        },
+        "wr": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Wr"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 8,
+              "minItems": 8,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "D0 first",
+          "title": "Data"
+        },
+        "expect": {
+          "description": "Commands that must appear in order",
+          "items": {
+            "$ref": "#/$defs/LcdCommandExpect"
+          },
+          "title": "Expect",
+          "type": "array"
+        },
+        "pixels": {
+          "description": "Pixels the display must end up showing",
+          "items": {
+            "$ref": "#/$defs/LcdPixel"
+          },
+          "title": "Pixels",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "dc"
+      ],
+      "title": "LcdCheck",
+      "type": "object"
+    },
+    "LcdCommandExpect": {
+      "additionalProperties": false,
+      "properties": {
+        "cmd": {
+          "maximum": 255,
+          "minimum": 0,
+          "title": "Cmd",
+          "type": "integer"
+        },
+        "data": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hex bytes its parameters must start with",
+          "title": "Data"
+        }
+      },
+      "required": [
+        "cmd"
+      ],
+      "title": "LcdCommandExpect",
+      "type": "object"
+    },
+    "LcdPixel": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "minimum": 0,
+          "title": "X",
+          "type": "integer"
+        },
+        "y": {
+          "minimum": 0,
+          "title": "Y",
+          "type": "integer"
+        },
+        "rgb": {
+          "description": "Colour as RRGGBB; compared with the display's 16-bit precision",
+          "pattern": "^[0-9a-fA-F]{6}$",
+          "title": "Rgb",
+          "type": "string"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "rgb"
+      ],
+      "title": "LcdPixel",
       "type": "object"
     },
     "LevelCheck": {
@@ -3064,6 +3588,7 @@
           "mapping": {
             "ble": "#/$defs/BleStep",
             "capture": "#/$defs/CaptureStep",
+            "connect": "#/$defs/ConnectStep",
             "console": "#/$defs/ConsoleStep",
             "current": "#/$defs/CurrentStep",
             "drive": "#/$defs/DriveStep",
@@ -3125,6 +3650,9 @@
           },
           {
             "$ref": "#/$defs/BleStep"
+          },
+          {
+            "$ref": "#/$defs/ConnectStep"
           }
         ]
       },

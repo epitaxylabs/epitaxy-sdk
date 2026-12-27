@@ -8,7 +8,9 @@ This repo has the client side: Python and TypeScript clients, MCP setup for codi
 and runnable examples. Questions, ideas and board requests go to
 [Discussions](https://github.com/epitaxylabs/epitaxy-sdk/discussions).
 
-> Early access. The API is versioned by the plan schema (`fp-testplan/0.1`); breaking changes get a new version.
+> **[Documentation](https://epitaxy.dev/docs/)**: quick start, guides, a page for each peripheral, and the complete reference.
+>
+> The API is versioned by the plan schema (`fp-testplan/0.1`); breaking changes get a new version.
 
 ## 1. Get an API key
 
@@ -119,9 +121,9 @@ A plan says which board, which firmware, which pins matter, and what to do and c
 }
 ```
 
-- Step types: flash, reset, power, supply, wait, drive, pattern, console, memory, current, capture, generate, scope,
+- Step types: flash, reset, power, supply, wait, drive, connect, pattern, console, memory, current, capture, generate, scope,
   emulate, wifi, ble (what a board supports is in `list_boards`).
-- Capture (logic) checks: frequency, duty, pulse_width, edge_count, level, latency, uart, spi, i2c.
+- Capture (logic) checks: frequency, duty, pulse_width, edge_count, level, latency, uart, spi, i2c, can, i2s, ir, lcd.
 - Scope (analog) checks: vfreq, vpp, vmean, vrms, vmin, vmax, shape. For boards with analog pins in `list_boards`.
 - Stimulus: PIO-timed patterns during a capture. Emulated peripherals: I²C target with registers, UART peer with scripted replies.
 
@@ -133,6 +135,7 @@ Agents can fetch both with `get_plan_guide`.
 | Path | What |
 |---|---|
 | [`examples/smart-lamp/`](examples/smart-lamp/) | **Start here.** A complete ESP32-S3 project: firmware, three test plans, and a script that builds it and tests it on a real board |
+| [`examples/peripherals/`](examples/peripherals/) | One small program and test plan for each peripheral: ADC, PWM, interrupts, UART, SPI, I2C, I2S, displays, infrared, TWAI/CAN, Wi-Fi, BLE |
 | [`examples/plans/blinky.json`](examples/plans/blinky.json) | Minimal plan for your own ESP32-S3-DevKitC-1 build |
 | [`examples/esp32s3/`](examples/esp32s3/) | Test firmware (PlatformIO) and plans for the ESP32-S3: pins and UART, Wi-Fi (HTTP + MQTT), BLE |
 | [`examples/try-it/`](examples/try-it/) | Tour of the plan format, for reading: it targets a simulated board that is not online |

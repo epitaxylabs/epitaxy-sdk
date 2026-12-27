@@ -1,0 +1,81 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "Input trigger: interrupt latency and pulse counting",
+  "description": "The station pulls the trigger pin low, then sends exactly 250 pulses.",
+  "target": {"board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3"},
+  "images": {
+    "app": {"file": "build/merged.bin", "format": "bin", "load_address": 0}
+  },
+  "power": {"vdd": 3.3, "source": "usb"},
+  "signals": {"TRIGGER": "GPIO15", "ECHO": "GPIO6"},
+  "timeout_s": 120,
+  "steps": [
+    {"type": "flash"},
+    {"type": "console", "id": "boots", "pattern": "interrupt ready", "within_ms": 5000},
+    {
+      "type": "capture",
+      "id": "reaction time",
+      "signals": ["TRIGGER", "ECHO"],
+      "duration_ms": 150,
+      "samplerate_hz": 10000000,
+      "during": [
+        {"type": "drive", "signal": "TRIGGER", "level": "low", "pulse_ms": 20, "at_ms": 30}
+      ],
+      "checks": [
+        {
+          "kind": "latency",
+          "start": {"signal": "TRIGGER", "edge": "falling"},
+          "end": {"signal": "ECHO", "edge": "falling"},
+          "expect": {"max": 20}
+        },
+        {
+          "kind": "latency",
+          "start": {"signal": "TRIGGER", "edge": "rising"},
+          "end": {"signal": "ECHO", "edge": "rising"},
+          "expect": {"max": 20}
+        }
+      ]
+    },
+    {"type": "wait", "ms": 500},
+    {
+      "type": "capture",
+      "id": "250 pulses",
+      "signals": ["TRIGGER", "ECHO"],
+      "duration_ms": 400,
+      "during": [
+        {
+          "type": "pattern",
+          "signal": "TRIGGER",
+          "edges": [
+            [0, 500],
+            [1, 500]
+          ],
+          "repeat": 250,
+          "init": "high",
+          "at_ms": 50
+        }
+      ],
+      "checks": [
+        {
+          "kind": "edge_count",
+          "signal": "TRIGGER",
+          "edge": "falling",
+          "expect": {"value": 250}
+        },
+        {
+          "kind": "edge_count",
+          "signal": "ECHO",
+          "edge": "falling",
+          "expect": {"value": 250}
+        }
+      ]
+    },
+    {
+      "type": "console",
+      "id": "counted in hardware",
+      "pattern": "last burst: 250 pulses",
+      "within_ms": 3000,
+      "from_reset": false
+    }
+  ]
+}
