@@ -44,6 +44,7 @@ void setup() {
   rmtInit(IR_LED, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, 1000000);
   rmtSetCarrier(IR_LED, true, false, 38000, 0.33);
   rmtInit(IR_RECEIVER, RMT_RX_MODE, RMT_MEM_NUM_BLOCKS_2, 1000000);
+  rmtSetRxMinThreshold(IR_RECEIVER, 3);      // ignore spikes under 3 us: one of them would cut a pulse in two
   rmtSetRxMaxThreshold(IR_RECEIVER, 12000);  // a longer pause ends the code
   Serial.println("remote ready");
 }
