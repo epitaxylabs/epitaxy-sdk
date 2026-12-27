@@ -1,0 +1,56 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "UART: modem commands and fast telemetry",
+  "description": "The station plays the modem on one UART and decodes the other at 921600 baud with even parity.",
+  "target": {"board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3"},
+  "images": {
+    "app": {"file": "build/merged.bin", "format": "bin", "load_address": 0}
+  },
+  "power": {"vdd": 3.3, "source": "usb"},
+  "signals": {"TX": "GPIO17", "RX": "GPIO18", "TELEMETRY": "GPIO7"},
+  "timeout_s": 120,
+  "steps": [
+    {"type": "flash"},
+    {"type": "console", "id": "boots", "pattern": "uart ready", "within_ms": 5000},
+    {
+      "type": "capture",
+      "id": "telemetry",
+      "signals": ["TELEMETRY"],
+      "duration_ms": 400,
+      "samplerate_hz": 20000000,
+      "checks": [
+        {
+          "kind": "uart",
+          "signal": "TELEMETRY",
+          "baud": 921600,
+          "parity": "even",
+          "pattern": "\\$TEMP,\\d+,21\\.5\\*\\r\\n"
+        }
+      ]
+    },
+    {
+      "type": "emulate",
+      "id": "modem",
+      "device": {
+        "kind": "uart_peer",
+        "listen": "TX",
+        "talk": "RX",
+        "baud": 115200,
+        "replies": [
+          {"match": "AT\r\n", "reply": "OK\r\n"},
+          {"match": "AT+CSQ\r\n", "reply": "+CSQ: 23,0\r\n"}
+        ]
+      },
+      "steps": [
+        {
+          "type": "console",
+          "id": "answer received",
+          "pattern": "modem answered: \\+CSQ: 23,0",
+          "within_ms": 3000,
+          "from_reset": false
+        }
+      ],
+      "expect_received_text": "AT+CSQ"
+    }
+  ]
+}

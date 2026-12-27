@@ -1,0 +1,67 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "SPI: two modes, sent and received",
+  "description": "MOSI and MISO are joined; the station decodes both lines and the firmware checks what it received.",
+  "target": {"board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3"},
+  "images": {
+    "app": {"file": "build/merged.bin", "format": "bin", "load_address": 0}
+  },
+  "power": {"vdd": 3.3, "source": "usb"},
+  "signals": {"SCK": "GPIO12", "MOSI": "GPIO11", "MISO": "GPIO16", "CS": "GPIO10"},
+  "timeout_s": 120,
+  "steps": [
+    {"type": "flash"},
+    {"type": "console", "id": "boots", "pattern": "spi ready", "within_ms": 5000},
+    {
+      "type": "connect",
+      "signals": ["MOSI", "MISO"]
+    },
+    {
+      "type": "console",
+      "id": "received = sent",
+      "pattern": "spi mode 0 ok, mode 3 ok",
+      "within_ms": 3000,
+      "from_reset": false
+    },
+    {
+      "type": "capture",
+      "id": "mode 0, 1 MHz",
+      "signals": ["SCK", "MOSI", "MISO", "CS"],
+      "duration_ms": 150,
+      "samplerate_hz": 50000000,
+      "checks": [
+        {
+          "kind": "spi",
+          "sck": "SCK",
+          "mosi": "MOSI",
+          "miso": "MISO",
+          "cs": "CS",
+          "mode": 0,
+          "expect": [
+            {"mosi": "9f 00 a5 5a", "miso": "9f 00 a5 5a"}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "capture",
+      "id": "mode 3, 2 MHz",
+      "signals": ["SCK", "MOSI", "MISO", "CS"],
+      "duration_ms": 150,
+      "samplerate_hz": 50000000,
+      "checks": [
+        {
+          "kind": "spi",
+          "sck": "SCK",
+          "mosi": "MOSI",
+          "miso": "MISO",
+          "cs": "CS",
+          "mode": 3,
+          "expect": [
+            {"mosi": "45 70 69 74 61 78 79", "miso": "45 70 69 74 61 78 79"}
+          ]
+        }
+      ]
+    }
+  ]
+}

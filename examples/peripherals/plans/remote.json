@@ -1,0 +1,136 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "Remote control: send and receive infrared codes",
+  "description": "The station decodes the infrared code and its 38 kHz carrier, then plays a key press of another remote.",
+  "target": {"board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3"},
+  "images": {
+    "app": {"file": "build/merged.bin", "format": "bin", "load_address": 0}
+  },
+  "power": {"vdd": 3.3, "source": "usb"},
+  "signals": {"IR_LED": "GPIO4", "IR_RECEIVER": "GPIO15"},
+  "timeout_s": 120,
+  "steps": [
+    {"type": "flash"},
+    {"type": "console", "id": "boots", "pattern": "remote ready", "within_ms": 5000},
+    {
+      "type": "capture",
+      "id": "send",
+      "signals": ["IR_LED"],
+      "duration_ms": 500,
+      "samplerate_hz": 5000000,
+      "checks": [
+        {
+          "kind": "ir",
+          "signal": "IR_LED",
+          "carrier_hz": {"value": 38000, "tol_pct": 2},
+          "expect": [
+            {"address": 4, "command": 8}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "capture",
+      "id": "receive",
+      "signals": ["IR_RECEIVER"],
+      "duration_ms": 250,
+      "samplerate_hz": 5000000,
+      "during": [
+        {
+          "type": "pattern",
+          "signal": "IR_RECEIVER",
+          "edges": [
+            [0, 9000],
+            [1, 4500],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 560],
+            [0, 560],
+            [1, 1690],
+            [0, 560],
+            [1, 20000]
+          ],
+          "repeat": 1,
+          "init": "high",
+          "at_ms": 50
+        }
+      ],
+      "checks": [
+        {
+          "kind": "ir",
+          "signal": "IR_RECEIVER",
+          "idle": "high",
+          "expect": [
+            {"address": 16, "command": 90}
+          ]
+        }
+      ]
+    },
+    {
+      "type": "console",
+      "id": "decoded by the firmware",
+      "pattern": "remote received: address 0x10 command 0x5a",
+      "within_ms": 3000,
+      "from_reset": false
+    }
+  ]
+}

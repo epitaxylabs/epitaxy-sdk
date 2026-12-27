@@ -1,0 +1,60 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "I2C: write and read a memory chip",
+  "description": "The station plays a memory chip at address 0x50.",
+  "target": {"board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3"},
+  "images": {
+    "app": {"file": "build/merged.bin", "format": "bin", "load_address": 0}
+  },
+  "power": {"vdd": 3.3, "source": "usb"},
+  "signals": {"SDA": "GPIO8", "SCL": "GPIO9"},
+  "timeout_s": 120,
+  "steps": [
+    {"type": "flash"},
+    {"type": "console", "id": "boots", "pattern": "i2c ready", "within_ms": 5000},
+    {
+      "type": "emulate",
+      "id": "memory chip",
+      "device": {
+        "kind": "i2c_target",
+        "scl": "SCL",
+        "sda": "SDA",
+        "addr": 80,
+        "registers": {}
+      },
+      "steps": [
+        {
+          "type": "console",
+          "id": "read back what it wrote",
+          "pattern": "i2c wrote and read de ad be \\w\\w: ok",
+          "within_ms": 3000,
+          "from_reset": false
+        },
+        {
+          "type": "capture",
+          "id": "on the wire",
+          "signals": ["SDA", "SCL"],
+          "duration_ms": 500,
+          "samplerate_hz": 5000000,
+          "checks": [
+            {
+              "kind": "i2c",
+              "scl": "SCL",
+              "sda": "SDA",
+              "expect": [
+                {"addr": 80, "rw": "write"},
+                {"addr": 80, "rw": "write", "data": "10"},
+                {"addr": 80, "rw": "read"}
+              ]
+            },
+            {
+              "kind": "frequency",
+              "signal": "SCL",
+              "expect": {"min": 1}
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

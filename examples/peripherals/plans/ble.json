@@ -1,0 +1,61 @@
+{
+  "schema": "fp-testplan/0.1",
+  "name": "Bluetooth LE: advertise, read, write, notify",
+  "description": "BLE peripheral: advertising, connect, read, write, notify, reconnect.",
+  "target": {"board": "ESP32-S3-DevKitC-1", "mcu": "ESP32-S3"},
+  "images": {
+    "app": {"file": "build/merged.bin", "format": "bin", "load_address": 0}
+  },
+  "power": {"vdd": 3.3, "source": "usb"},
+  "timeout_s": 120,
+  "steps": [
+    {"type": "flash"},
+    {"type": "console", "id": "boots", "pattern": "ble ready", "within_ms": 5000},
+    {
+      "type": "ble",
+      "id": "advertise and GATT",
+      "target": {"name": "epx-s3-A"},
+      "scan_ms": 4000,
+      "rssi_dbm": {"min": -85},
+      "advertises": ["180f"],
+      "ops": [
+        {
+          "op": "services",
+          "expect_services": ["180f", "e5710001-6570-6974-6178-790000000001"]
+        },
+        {
+          "op": "read",
+          "char": "2a19",
+          "expect": {
+            "number": {"value": 87},
+            "format": "u8"
+          }
+        },
+        {
+          "op": "read",
+          "char": "e5710002-6570-6974-6178-790000000001",
+          "expect": {"text": "hello from s3"}
+        },
+        {"op": "write", "char": "e5710003-6570-6974-6178-790000000001", "value_text": "ping-42"},
+        {
+          "op": "read",
+          "char": "e5710003-6570-6974-6178-790000000001",
+          "expect": {"text": "ping-42"}
+        },
+        {
+          "op": "notify",
+          "char": "e5710004-6570-6974-6178-790000000001",
+          "duration_ms": 2000,
+          "count": {"min": 8, "max": 12}
+        }
+      ]
+    },
+    {
+      "type": "ble",
+      "id": "advertises again after disconnect",
+      "target": {"name": "epx-s3-A"},
+      "scan_ms": 5000,
+      "connect": true
+    }
+  ]
+}
