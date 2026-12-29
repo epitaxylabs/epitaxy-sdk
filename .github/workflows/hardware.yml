@@ -1,0 +1,26 @@
+# Our own use of the Action: build the PWM example and measure it on a real board.  One test run; start it by hand.
+name: Hardware
+on:
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  pwm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run: {working-directory: examples/peripherals}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('examples/peripherals/platformio.ini') }}
+      - run: pip install platformio && pio run -e pwm
+      - run: mkdir -p build && cp .pio/build/pwm/merged.bin build/merged.bin  # where the plan expects it
+      - uses: ./
+        with:
+          plans: plans/pwm.json
+          api-key: ${{ secrets.EPITAXY_API_KEY }}
+          working-directory: examples/peripherals
