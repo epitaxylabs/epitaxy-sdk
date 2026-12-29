@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "epitaxy"
-version = "0.2.1"
+version = "0.2.2"
 description = "Test firmware on a real ESP32-S3 board: flash it, drive and measure its pins, and get pass or fail"
 readme = "README.md"
 requires-python = ">=3.9"

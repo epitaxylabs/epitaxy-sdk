@@ -8,7 +8,7 @@
     "url": "https://github.com/epitaxylabs/epitaxy-sdk",
     "source": "github"
   },
-  "version": "0.2.1",
+  "version": "0.2.2",
   "remotes": [
     {
       "type": "streamable-http",

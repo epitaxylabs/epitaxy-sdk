@@ -77,7 +77,7 @@ export declare class Job {
     bytes(name: string): Promise<Uint8Array>;
 }
 /** Version of this package; sent to the service as "epitaxy-js/<version>". */
-export declare const VERSION = "0.2.1";
+export declare const VERSION = "0.2.2";
 export declare class Epitaxy {
     readonly baseUrl: string;
     /** @internal */ readonly fetchImpl: typeof fetch;
