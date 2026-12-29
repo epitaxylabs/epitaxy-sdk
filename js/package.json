@@ -1,16 +1,51 @@
 {
   "name": "@epitaxy/client",
   "version": "0.2.1",
-  "description": "Run firmware tests on real MCU dev boards (epitaxy.dev)",
+  "description": "Test firmware on a real ESP32-S3 board: flash it, drive and measure its pins, and get pass or fail",
+  "keywords": [
+    "esp32",
+    "esp32-s3",
+    "firmware",
+    "embedded",
+    "hardware-in-the-loop",
+    "hil",
+    "testing",
+    "logic-analyzer",
+    "mcp"
+  ],
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "files": ["dist", "src"],
-  "scripts": { "build": "tsc -p .", "test": "node --test test/client.test.mjs" },
-  "engines": { "node": ">=18" },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "node --test test/client.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "license": "MIT",
+  "author": "AIPPS LLC <support@epitaxy.dev> (https://epitaxy.dev)",
   "homepage": "https://epitaxy.dev",
-  "repository": { "type": "git", "url": "https://github.com/epitaxylabs/epitaxy-sdk.git", "directory": "js" },
-  "devDependencies": { "typescript": "5.6.3" }
+  "bugs": "https://github.com/epitaxylabs/epitaxy-sdk/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/epitaxylabs/epitaxy-sdk.git",
+    "directory": "js"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
 }

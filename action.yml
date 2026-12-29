@@ -1,0 +1,32 @@
+name: Epitaxy hardware test
+description: Test firmware on a real ESP32-S3 board and fail the job when a measurement is wrong
+author: AIPPS LLC
+branding: {icon: cpu, color: green}
+inputs:
+  plans:
+    description: Test plans, as paths or globs separated by spaces. Each plan is one test run.
+    required: true
+  api-key:
+    description: Epitaxy API key, from a secret
+    required: true
+  working-directory:
+    description: Folder that the plans and their image paths are relative to
+    default: .
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      id: python
+      with: {python-version: "3.13", update-environment: false}
+    - shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        EPITAXY_API_KEY: ${{ inputs.api-key }}
+        PLANS: ${{ inputs.plans }}
+        PY: ${{ steps.python.outputs.python-path }}
+      run: |
+        "$PY" -m venv "$RUNNER_TEMP/epitaxy"
+        VENV="$RUNNER_TEMP/epitaxy/bin/python"; [ -x "$VENV" ] || VENV="$RUNNER_TEMP/epitaxy/Scripts/python.exe"
+        "$VENV" -m pip install -q "$GITHUB_ACTION_PATH/python"
+        set -f  # the script expands the globs
+        "$VENV" "$GITHUB_ACTION_PATH/tools/ci_run.py" $PLANS
