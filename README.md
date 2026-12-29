@@ -1,5 +1,9 @@
 # Epitaxy SDK
 
+[![CI](https://github.com/epitaxylabs/epitaxy-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/epitaxylabs/epitaxy-sdk/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/epitaxy)](https://pypi.org/project/epitaxy/)
+[![npm](https://img.shields.io/npm/v/@epitaxy/client)](https://www.npmjs.com/package/@epitaxy/client)
+
 **Real hardware tests for AI-written firmware.** [Epitaxy](https://epitaxy.dev) flashes your firmware onto a real
 MCU dev board, drives its pins, measures them with logic analyzers, scopes and current sense, and returns
 pass/fail against your test plan, with the measurements and captures behind every verdict.
@@ -11,6 +15,14 @@ and runnable examples. Questions, ideas and board requests go to
 > **[Documentation](https://epitaxy.dev/docs/)**: quick start, guides, a page for each peripheral, and the complete reference.
 >
 > The API is versioned by the plan schema (`fp-testplan/0.1`); breaking changes get a new version.
+
+**Try it now, without an account.** Our example firmware, a real board:
+
+```bash
+claude mcp add --transport http epitaxy https://epitaxy.dev/mcp
+```
+
+Then ask: *"Run an Epitaxy example with a mistake in it, and show me what the test found."*
 
 ## 1. Get an API key
 
@@ -54,7 +66,7 @@ hardware."* `list_boards` shows which boards are online, their wired pins, and r
 ### Python
 
 ```bash
-pip install "git+https://github.com/epitaxylabs/epitaxy-sdk#subdirectory=python"
+pip install epitaxy
 ```
 
 ```python
@@ -71,8 +83,11 @@ job.download("capture_3.npz", "out/")             # any artifact, e.g. logic cap
 
 ### TypeScript / JavaScript
 
-Zero dependencies; Node 18+, Deno, Bun or the browser. Until the npm package is published, copy
-[`js/src/index.ts`](js/src/index.ts) (or `js/dist/index.js`) into your project.
+Zero dependencies; Node 18+, Deno, Bun or the browser.
+
+```bash
+npm install @epitaxy/client
+```
 
 ```ts
 import { Epitaxy } from "@epitaxy/client";
@@ -86,6 +101,18 @@ console.log(job.verdict, job.summary);
 
 Both clients repeat calls that only read (such as waiting for a result) after a network error. Submitting is never repeated,
 so a test cannot run twice by accident. `job.cancel()` also stops a running job, after its current step.
+
+### GitHub Actions
+
+```yaml
+- uses: epitaxylabs/epitaxy-sdk@v0
+  with:
+    plans: tests/*.json                  # every plan is one test run
+    api-key: ${{ secrets.EPITAXY_API_KEY }}
+```
+
+Build the firmware in an earlier step. Each plan's image path is relative to `working-directory` (default: the repository). The measured
+values appear in the job summary, and the job fails when a test does.
 
 ### Anything else
 
