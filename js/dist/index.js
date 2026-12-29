@@ -78,7 +78,7 @@ export class Job {
     }
 }
 /** Version of this package; sent to the service as "epitaxy-js/<version>". */
-export const VERSION = "0.2.1";
+export const VERSION = "0.2.2";
 export class Epitaxy {
     constructor(opts = {}) {
         this.ids = 1;
