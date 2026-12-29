@@ -14,7 +14,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - uses: actions/cache@v4
-        with: {path: ~/.platformio, key: platformio-${{ hashFiles('examples/peripherals/platformio.ini') }}}
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('examples/peripherals/platformio.ini') }}
       - run: pip install platformio && pio run -e pwm
       - run: mkdir -p build && cp .pio/build/pwm/merged.bin build/merged.bin  # where the plan expects it
       - uses: ./
