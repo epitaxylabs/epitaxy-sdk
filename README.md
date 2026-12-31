@@ -1,5 +1,7 @@
 # Epitaxy SDK
 
+English | [简体中文](README.zh-CN.md)
+
 [![CI](https://github.com/epitaxylabs/epitaxy-sdk/actions/workflows/ci.yml/badge.svg)](https://github.com/epitaxylabs/epitaxy-sdk/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/epitaxy)](https://pypi.org/project/epitaxy/)
 [![npm](https://img.shields.io/npm/v/@epitaxy/client)](https://www.npmjs.com/package/@epitaxy/client)
@@ -46,7 +48,8 @@ claude mcp add --transport http epitaxy https://epitaxy.dev/mcp \
 ```
 
 Any MCP client that speaks streamable HTTP works the same way: URL `https://epitaxy.dev/mcp`, header
-`Authorization: Bearer <key>`. The agent gets these tools:
+`Authorization: Bearer <key>`. [Settings for Codex, Cursor, VS Code, OpenCode, Pi, Kimi Code and Qwen Code](https://epitaxy.dev/docs/agents/).
+The agent gets these tools:
 
 | Tool | What it does |
 |---|---|
