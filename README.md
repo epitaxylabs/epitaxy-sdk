@@ -5,7 +5,7 @@
 [![npm](https://img.shields.io/npm/v/@epitaxy/client)](https://www.npmjs.com/package/@epitaxy/client)
 
 **Real hardware tests for AI-written firmware.** [Epitaxy](https://epitaxy.dev) flashes your firmware onto a real
-MCU dev board, drives its pins, measures them with logic analyzers, scopes and current sense, and returns
+MCU dev board, drives its pins, measures them with a logic analyzer, and returns
 pass/fail against your test plan, with the measurements and captures behind every verdict.
 
 ![Demo: an AI agent's ESP32-S3 firmware compiles, but the LED data pin gives 0 pulses on a real board. Without a board the agent changes the wrong part. With a board it finds the fault, and the fixed firmware gives 468,012 pulses a second.](docs/media/epitaxy-demo.gif)
