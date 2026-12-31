@@ -95,3 +95,17 @@ def test_the_client_says_who_it_is():
     ep.boards()
     version = re.search(r'^version = "(.+)"', (ROOT / "python" / "pyproject.toml").read_text("utf-8"), re.M)[1]
     assert seen == [f"epitaxy-python/{version}"]
+
+
+def test_recordings_are_saved_with_the_result(api, tmp_path, monkeypatch):
+    done = {**DONE, "media": {"files": ["media_video.mp4", "media_image.jpg"], "problem": "x"}}
+    ep, _ = api(done)
+    job = ep.job("j")
+    monkeypatch.setattr(job, "download", lambda name, dest: dest / name)
+    assert job.save_media(tmp_path / "new") == [tmp_path / "new" / n for n in job.media] and (tmp_path / "new").is_dir()
+    assert job.media_problem == "x"
+
+
+def test_a_job_without_recordings(api, tmp_path):
+    job = api(DONE)[0].job("j")
+    assert job.media == [] and job.media_problem is None and job.save_media(tmp_path) == []

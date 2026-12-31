@@ -1767,7 +1767,7 @@
     },
     "LatencyCheck": {
       "additionalProperties": false,
-      "description": "T7: time from the first `start` edge to the first `end` edge after it.",
+      "description": "T7: time from every `start` edge to the first `end` edge at or after it; all must be in range.  Start edges without an\n`end` edge between them count once, from the first, so a missing answer is a long time.",
       "properties": {
         "kind": {
           "const": "latency",
@@ -1779,6 +1779,16 @@
         },
         "end": {
           "$ref": "#/$defs/EdgeRef"
+        },
+        "stat": {
+          "default": "all",
+          "description": "first: only the first start edge of the recording",
+          "enum": [
+            "all",
+            "first"
+          ],
+          "title": "Stat",
+          "type": "string"
         },
         "expect": {
           "$ref": "#/$defs/Range",
@@ -3581,6 +3591,20 @@
       "maximum": 600,
       "title": "Timeout S",
       "type": "number"
+    },
+    "media": {
+      "description": "Record the board during the whole test with the slot's camera (list_boards: `camera`): video and audio from power-on to the end (at most 300 s, video with audio is one file), image = one picture at the end, before power-off. The files come with the result: media_video.mp4, media_audio.m4a, media_image.jpg. They never change the verdict",
+      "items": {
+        "enum": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "type": "string"
+      },
+      "maxItems": 3,
+      "title": "Media",
+      "type": "array"
     },
     "steps": {
       "items": {

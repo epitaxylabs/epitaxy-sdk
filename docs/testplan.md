@@ -29,14 +29,14 @@ with `ep.validate(plan)` (Python / TypeScript) or the `validate_plan` MCP tool.
 
 | type | what it does | key fields |
 |---|---|---|
-| `flash` | Program an image; resets and runs it by default | `image`, `verify`, `run` |
+| `flash` | Program an image; resets and runs it by default. A plan with `images` needs one | `image`, `verify`, `run` |
 | `reset` | Pulse the reset pin (or reset via the probe) | `method`, `hold_ms` |
 | `power` | Board power `on` / `off` / `cycle` | `state`, `off_ms` |
 | `wait` | Sleep | `ms` |
 | `console` | Wait for a regex on the board's UART console (VCOM). Resets first so boot text is caught | `pattern`, `within_ms`, `baud`, `absent` |
 | `memory` | Read a variable through the debug probe | `symbol` or `address`, `ctype`, `expect` and/or `changes` |
 | `current` | MCU (`idd`) or whole-board (`vbus`) current | `duration_ms`, `avg_ma`, `peak_ma` |
-| `drive` | Drive a DUT **input** high/low (or release it) | `signal`, `level`, `pulse_ms` |
+| `drive` | Drive a DUT **input** high/low (or release it). It stays driven through later steps until `release`, `pulse_ms`, or a `flash` or `power` step | `signal`, `level`, `pulse_ms` |
 | `connect` | Join DUT pins with a jumper, e.g. TX to RX for a loopback | `signals`, `state` |
 | `capture` | Record signals with the logic analyzer, run `during` actions, evaluate `checks` | `signals` (≤ 16), `duration_ms`, `during`, `checks` |
 | `emulate` | Act as a peripheral for the DUT (T8) while nested `steps` run, then check what it saw | `device`, `steps`, `expect_i2c` / `expect_received_text` |
@@ -105,14 +105,17 @@ device is live. Afterwards the station checks what the emulator saw.
 | `pulse_width` | `polarity` high/low, `stat` min/max/mean | µs |
 | `edge_count` | number of `rising`/`falling`/`any` edges | count |
 | `level` | `high`/`low` throughout, or `at_ms` | — |
-| `latency` | first `start` edge → first `end` edge after it | µs |
-| `uart` | decode TX line; `contains_text`, `contains_hex`, `pattern` | — |
+| `latency` | **every** `start` edge → first `end` edge at or after it; all must be in range. A missing answer shows as a long time. `"stat": "first"` = only the first one. 0 = in the same sample | µs |
+| `uart` | decode TX line; `contains_text`, `contains_hex`, `pattern`. Characters with a wrong stop or parity bit do not count | — |
 | `spi` | decode with `sck`, `mosi`, `miso`, `cs`, `mode`; `expect` = transfers in order (one per CS frame) | hex |
 | `i2c` | decode `scl`/`sda`; `expect` = transactions `{addr, rw, data, ack}` in order | hex |
 | `can` | decode CAN / TWAI on a controller's TX or RX; `bitrate`, `expect` = frames `{id, extended, data, rtr, ack}` in order | hex |
 | `i2s` | decode `bclk`/`ws`/`data`; `bits`, `sample_rate`, and per channel (`left`, `right`) `tone_hz` and `peak_pct` | Hz, % of full scale |
 | `ir` | decode NEC remote-control frames, with or without carrier; `expect` = `{address, command}` in order, `carrier_hz`, `idle` | — |
 | `lcd` | decode a display bus: SPI (`sck`, `mosi`) or 8-bit parallel (`wr`, `data` = D0..D7), with `dc` and `cs`; `expect` = commands `{cmd, data}` in order, `pixels` = `{x, y, rgb}` | — |
+
+`spi` also fails when most changes on `mosi` come on the clock edge where `mode` reads the data: the sender uses the wrong clock
+phase, even if the bytes look right.
 
 `spi` and `lcd` ignore spikes on the clock, chip-select and D/C lines (shorter than 60 ns and than half a clock pulse): they are
 crosstalk in the wiring. The result says how many there were.
@@ -248,6 +251,19 @@ runs GATT operations in order:
 - Results carry the address, name, adverts heard, median RSSI and interval, and each read value; the
   `ble_N.json` artifact has every advert and operation.
 
+## Pictures, video and sound (`media`)
+
+Boards with a camera show it in `list_boards` as `camera`, with what it can record. Ask for it at the top level of the plan:
+
+```json
+"media": ["image", "video"]
+```
+
+- `video` and `audio` run from power-on to the end of the test, at most 300 s. With both, the sound is in the video file.
+- `image` is one picture at the end, while the board is still on.
+- The files come with the result: `media_video.mp4`, `media_audio.m4a`, `media_image.jpg`. Get them with `get_artifact_url`.
+- They are for people to look at. No check reads them, and a camera fault never changes the verdict: `result.media.problem` says what went wrong.
+
 ## Triggers (`capture.trigger`, `scope.trigger`)
 
 Without a trigger a record starts as soon as the step runs. With one, the station waits for an event and places
@@ -294,6 +310,8 @@ it in the record:
 5. **Keep tolerances realistic:** jumper wires and ~10 ns LA resolution (100 MS/s). Fast timing (< 1 µs)
    needs a sample rate set explicitly (`samplerate_hz`).
    The station may use the next rate its instrument supports; the result's `samplerate_hz` is the real one.
+   A recording holds about 16 million samples: 1.5 s at the default 10 MHz. Longer ones are recorded at a lower rate, but not
+   if they have a bus check (`uart`, `spi`, `i2c`, `can`, `i2s`, `lcd`) or a `samplerate_hz`: then the step ends in an error.
 6. Protocol limits on this station: UART ≤ 3 Mbaud, SPI ≤ 10 MHz, I²C ≤ 1 MHz.
 7. **"Power off" may not be exactly 0 V.** Weak pull-ups on the connected pins can leave the board's supply at a
    few hundred mV (0.65 V measured on an ESP32-S3): too low to run, but don't expect 0 V, and don't rely on

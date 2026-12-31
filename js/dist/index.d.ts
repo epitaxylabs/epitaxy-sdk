@@ -31,6 +31,11 @@ export interface JobView {
         checks: unknown[];
     }>;
     artifacts?: string[];
+    /** Recordings a plan with `media` asked for; `problem` says why one is missing. */
+    media?: {
+        files: string[];
+        problem?: string;
+    };
     queue_position?: number;
     [k: string]: unknown;
 }
@@ -62,6 +67,10 @@ export declare class Job {
         checks: unknown[];
     }[];
     get artifacts(): string[];
+    /** Names of the recorded pictures, video and sound; fetch each with `bytes(name)`. */
+    get media(): string[];
+    /** Why a recording is missing, if one is. */
+    get mediaProblem(): string | undefined;
     get done(): boolean;
     get passed(): boolean;
     refresh(detail?: boolean): Promise<this>;
