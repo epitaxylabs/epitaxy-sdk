@@ -63,6 +63,8 @@ Any MCP client that speaks streamable HTTP works the same way: URL `https://epit
 Then ask: *"Write firmware for the ESP32-S3-DevKitC-1 that blinks GPIO4 at 10 Hz, 50% duty, and verify it on real
 hardware."* `list_boards` shows which boards are online, their wired pins, and radio settings.
 
+The board on the farm is DevKitC-1 compatible, with an ESP32-S3-N16R8 module (16 MB flash, 8 MB PSRAM).
+
 ## 3. Use it from code
 
 ### Python
