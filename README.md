@@ -81,6 +81,7 @@ print(job.summary)
 print(job.text("console_1.txt"))                  # text artifacts
 print(job.waveform(2))                            # what capture step 2 recorded: edges, frequency, ASCII trace
 job.download("capture_3.npz", "out/")             # any artifact, e.g. logic captures (numpy .npz)
+job.save_media("out/")                            # pictures, video and sound, if the plan asked for `media`
 ```
 
 ### TypeScript / JavaScript

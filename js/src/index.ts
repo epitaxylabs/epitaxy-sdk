@@ -41,6 +41,8 @@ export interface JobView {
   duration_s?: number;
   problems?: Array<{ step: number; id: string; type: string; status: string; message: string; checks: unknown[] }>;
   artifacts?: string[];
+  /** Recordings a plan with `media` asked for; `problem` says why one is missing. */
+  media?: { files: string[]; problem?: string };
   queue_position?: number;
   [k: string]: unknown;
 }
@@ -80,6 +82,10 @@ export class Job {
   get summary() { return this.raw.summary ?? ""; }
   get problems() { return this.raw.problems ?? []; }
   get artifacts() { return this.raw.artifacts ?? []; }
+  /** Names of the recorded pictures, video and sound; fetch each with `bytes(name)`. */
+  get media() { return this.raw.media?.files ?? []; }
+  /** Why a recording is missing, if one is. */
+  get mediaProblem() { return this.raw.media?.problem; }
   get done() { return this.raw.state === "done" || this.raw.state === "cancelled"; }
   get passed() { return this.raw.verdict === "pass"; }
 

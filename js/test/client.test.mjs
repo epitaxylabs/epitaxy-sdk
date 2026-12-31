@@ -46,3 +46,11 @@ test("the client says who it is", async () => {
   const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
   assert.equal(agent, `epitaxy-js/${version}`);
 });
+
+test("recordings", async () => {
+  const [ep] = api({ ...DONE, media: { files: ["media_video.mp4"], problem: "x" } });
+  const job = await ep.job("j");
+  assert.deepEqual([job.media, job.mediaProblem], [["media_video.mp4"], "x"]);
+  const [plain] = api(DONE);
+  assert.deepEqual((await plain.job("j")).media, []);
+});

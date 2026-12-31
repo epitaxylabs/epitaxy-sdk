@@ -41,6 +41,8 @@ class Job:
     summary = property(lambda self: self.raw.get("summary", ""))
     problems = property(lambda self: self.raw.get("problems", []))
     artifacts = property(lambda self: self.raw.get("artifacts", []))
+    media = property(lambda self: (self.raw.get("media") or {}).get("files", []))        # recordings the plan asked for
+    media_problem = property(lambda self: (self.raw.get("media") or {}).get("problem"))  # why one is missing, or None
     board = property(lambda self: f"{self.raw.get('station')}/{self.raw.get('slot')}" if self.raw.get("station") else None)
 
     @property
@@ -93,6 +95,12 @@ class Job:
                 for chunk in r.iter_bytes():
                     f.write(chunk)
         return path
+
+    def save_media(self, dest: str | os.PathLike = ".") -> list[Path]:
+        """Download the pictures, video and sound recorded for a plan with `media` into the directory `dest`."""
+        dest = Path(dest)
+        dest.mkdir(parents=True, exist_ok=True)
+        return [self.download(name, dest) for name in self.media]
 
     def __repr__(self):
         return f"<Job {self.id} {self.state} {self.verdict or ''}>".replace(" >", ">")
